@@ -31,4 +31,5 @@ class APIRoot < Grape::API
 
   mount Auth::API
   mount Books::API
+  mount Reviews::API
 end
