@@ -22,7 +22,13 @@ class APIRoot < Grape::API
 
       error!({ status: false, code: 401, data: nil, message: "Bạn cần đăng nhập để tiếp tục" }, 401)
     end
+
+    def respond_with(result)
+      status result[:code] if result.is_a?(Hash) && result[:code]
+      result
+    end
   end
 
   mount Auth::API
+  mount Books::API
 end
