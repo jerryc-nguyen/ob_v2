@@ -11,7 +11,7 @@ import { Skeleton } from "@components/ui/skeleton";
 import { useRootStore } from "@common/stores/StoreProvider";
 import { authStore } from "@domain/auth";
 import { BookCoverImage, booksApi, useBookDetail } from "@domain/books";
-import { ReviewCard, SafeReviewContent, useBookReviews } from "@domain/reviews";
+import { ReviewCard, useBookReviews } from "@domain/reviews";
 import { ShelfSelector } from "@domain/collections";
 
 export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug: string }) {
@@ -69,10 +69,7 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
           </div>
 
           {book.description && (
-            <SafeReviewContent
-              html={book.description}
-              className="text-sm leading-relaxed text-slate-700 space-y-2"
-            />
+            <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">{book.description}</p>
           )}
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
