@@ -36,6 +36,7 @@ gem "image_processing", "~> 1.2"
 gem "rack-cors"
 
 # Modular API & utilities
+gem "dotenv-rails"
 gem "grape"
 gem "grape-entity"
 gem "kaminari"

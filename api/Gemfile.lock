@@ -96,6 +96,9 @@ GEM
       reline (>= 0.3.8)
     diff-lcs (1.6.2)
     dotenv (3.2.0)
+    dotenv-rails (3.2.0)
+      dotenv (= 3.2.0)
+      railties (>= 6.1)
     drb (2.2.3)
     dry-configurable (1.4.0)
       dry-core (~> 1.0)
@@ -433,6 +436,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   debug
+  dotenv-rails
   factory_bot_rails
   grape
   grape-entity
