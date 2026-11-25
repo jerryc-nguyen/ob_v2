@@ -2,7 +2,7 @@ module Collections
   module Operations
     class CollectionDetailOperation
       def self.call(slug:, params:)
-        col = Collection.find_by(slug: slug) || (slug.to_s.match?(/\A\d+\z/) ? Collection.find_by(id: slug) : nil)
+        col = find_collection(slug: slug, user_slug: params[:user_slug])
         return { status: false, code: 404, data: nil, message: "Không tìm thấy bộ sưu tập" } if col.blank?
 
         page = (params[:page] || 1).to_i
@@ -26,6 +26,18 @@ module Collections
           }
         )
         { status: true, code: 200, data: data, message: "OK" }
+      end
+
+      def self.find_collection(slug:, user_slug:)
+        return Collection.find_by(id: slug) if slug.to_s.match?(/\A\d+\z/)
+
+        scope = Collection.where(slug: slug)
+        if user_slug.present?
+          owner = User.find_by(slug: user_slug)
+          return owner ? scope.find_by(owner_id: owner.id) : nil
+        end
+
+        scope.order(books_count: :desc, id: :asc).first
       end
     end
   end

@@ -7,8 +7,13 @@ import { Badge } from "@components/ui/badge";
 import type { CollectionItem } from "../types";
 
 export function CollectionCard({ collection }: { collection: CollectionItem }) {
+  const href =
+    collection.is_default && collection.owner?.slug
+      ? `/collections/${collection.slug}?user=${encodeURIComponent(collection.owner.slug)}`
+      : `/collections/${collection.slug}`;
+
   return (
-    <Link href={`/collections/${collection.slug}`} className="block group">
+    <Link href={href} className="block group">
       <Card className="p-4 transition-all hover:border-emerald-300 hover:shadow-sm">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">

@@ -31,4 +31,19 @@ RSpec.describe "Collections API", type: :request do
     expect(response).to have_http_status(:ok)
     expect(JSON.parse(response.body).dig("data", "items").size).to eq(4)
   end
+
+  it "resolves shared default shelf slug by user_slug" do
+    user1 = User.create!(provider: "google_oauth2", uid: "u_sh1", email: "sh1@obook.vn", oauth_name: "Shelf 1")
+    user2 = User.create!(provider: "google_oauth2", uid: "u_sh2", email: "sh2@obook.vn", oauth_name: "Shelf 2")
+    user1.collections.create!(name: "Read", slug: "read", is_default: true, collection_type: :shelf)
+    col2 = user2.collections.create!(name: "Read", slug: "read", is_default: true, collection_type: :shelf)
+    col2.product_collections.create!(product: book)
+    col2.update_books_count!
+
+    get "/api/v1/collections/read", params: { user_slug: user2.slug }
+    expect(response).to have_http_status(:ok)
+    data = JSON.parse(response.body).fetch("data")
+    expect(data["id"]).to eq(col2.id)
+    expect(data["items"].size).to eq(1)
+  end
 end

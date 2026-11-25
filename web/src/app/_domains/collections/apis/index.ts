@@ -7,8 +7,10 @@ export const collectionsApi = {
     const res = await axiosClient.get<ApiResponse<PaginatedData<CollectionItem>>>("/collections", { params });
     return res.data;
   },
-  getCollectionDetail: async (slug: string, page = 1) => {
-    const res = await axiosClient.get<ApiResponse<CollectionDetailItem>>(`/collections/${slug}`, { params: { page } });
+  getCollectionDetail: async (slug: string, page = 1, userSlug?: string) => {
+    const res = await axiosClient.get<ApiResponse<CollectionDetailItem>>(`/collections/${slug}`, {
+      params: { page, ...(userSlug ? { user_slug: userSlug } : {}) },
+    });
     return res.data;
   },
   createCollection: async (payload: { name: string; description?: string; collection_type?: "collection" | "shelf" | "vote" }) => {

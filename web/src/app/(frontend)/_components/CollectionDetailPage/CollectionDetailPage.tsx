@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { BookCoverImage } from "@domain/books";
 import { useCollectionDetail } from "@domain/collections";
 import { VoteButton } from "@domain/reviews";
@@ -9,7 +10,9 @@ import { Badge } from "@components/ui/badge";
 import { Skeleton } from "@components/ui/skeleton";
 
 export function CollectionDetailPage({ slug }: { slug: string }) {
-  const { data, isLoading } = useCollectionDetail(slug);
+  const searchParams = useSearchParams();
+  const userSlug = searchParams.get("user") || undefined;
+  const { data, isLoading } = useCollectionDetail(slug, 1, userSlug);
 
   if (isLoading) return <Skeleton className="h-64 w-full rounded-xl" />;
 

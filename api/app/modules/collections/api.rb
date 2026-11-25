@@ -25,6 +25,7 @@ module Collections
       route_param :slug, type: String do
         desc "Get collection detail with books"
         params do
+          optional :user_slug, type: String
           optional :page, type: Integer, default: 1
           optional :per_page, type: Integer, default: 20
         end

@@ -8,10 +8,10 @@ export function useCollections(userSlug?: string) {
   });
 }
 
-export function useCollectionDetail(slug: string, page = 1) {
+export function useCollectionDetail(slug: string, page = 1, userSlug?: string) {
   return useQuery({
-    queryKey: ["collection", slug, page],
-    queryFn: () => collectionsApi.getCollectionDetail(slug, page),
+    queryKey: ["collection", slug, page, userSlug || "all"],
+    queryFn: () => collectionsApi.getCollectionDetail(slug, page, userSlug),
     enabled: Boolean(slug),
   });
 }
