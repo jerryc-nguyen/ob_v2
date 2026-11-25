@@ -1,0 +1,17 @@
+{
+	"folders": [
+    {
+      "path": "."
+    },
+    {
+      "path": "../api"
+    },
+    {
+      "path": "../obook_v1"
+    },
+    {
+      "path": "../web"
+    }
+  ],
+  "settings": {}
+}
