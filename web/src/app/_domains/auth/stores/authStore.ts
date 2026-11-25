@@ -62,6 +62,23 @@ export class AuthStore {
     }
   };
 
+  oauthLogin = async (payload: { provider: string; uid: string; email?: string; name?: string; avatar?: string }) => {
+    this.loading = true;
+    try {
+      const res = await authApi.oauthLogin(payload);
+      runInAction(() => {
+        if (res.status && res.data) {
+          this.setSession(res.data.token, res.data.user);
+        }
+      });
+      return res;
+    } finally {
+      runInAction(() => {
+        this.loading = false;
+      });
+    }
+  };
+
   logout = () => {
     this.token = null;
     this.currentUser = null;

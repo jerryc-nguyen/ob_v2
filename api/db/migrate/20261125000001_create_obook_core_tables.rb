@@ -126,7 +126,6 @@ class CreateObookCoreTables < ActiveRecord::Migration[8.0]
       t.bigint :product_detail_id
       t.datetime :published_at
       t.datetime :deleted_at
-      t.string :images_str, default: [], array: true
       t.timestamps null: false
       t.index :owner_id
       t.index :product_key

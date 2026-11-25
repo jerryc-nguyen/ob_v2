@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
+import { useQueryClient } from "@tanstack/react-query";
 import { BookPlus, PenSquare, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
@@ -15,6 +16,7 @@ import { ShelfSelector } from "@domain/collections";
 
 export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug: string }) {
   const rootStore = useRootStore();
+  const queryClient = useQueryClient();
   const { data: bookRes, isLoading } = useBookDetail(slug);
   const { data: reviewsRes } = useBookReviews(slug);
 
@@ -36,6 +38,9 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
       const res = await booksApi.addMyBook({ product_key: book.product_key });
       if (res.status) {
         toast.success("Đã thêm sách vào thư viện của bạn!");
+        queryClient.invalidateQueries({ queryKey: ["book", slug] });
+        queryClient.invalidateQueries({ queryKey: ["books"] });
+        queryClient.invalidateQueries({ queryKey: ["user-books"] });
       }
     } catch {
       toast.error("Không thể thêm sách vào thư viện");

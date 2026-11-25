@@ -37,10 +37,15 @@ class User < ApplicationRecord
 
   def ensure_default_shelves!
     Collection::DEFAULT_SLUGS.each do |key, slug_name|
-      collections.find_or_create_by!(slug: "#{slug_name}-#{id}", is_default: true) do |col|
-        col.name = "#{key.to_s.titleize} (#{id})"
-        col.collection_type = :shelf
-      end
+      existing = collections.where(is_default: true).where("slug = ? OR slug = ?", slug_name, "#{slug_name}-#{id}").first
+      next if existing.present?
+
+      collections.create!(
+        slug: "#{slug_name}-#{id}",
+        is_default: true,
+        name: "#{key.to_s.titleize} (#{id})",
+        collection_type: :shelf
+      )
     end
   end
 

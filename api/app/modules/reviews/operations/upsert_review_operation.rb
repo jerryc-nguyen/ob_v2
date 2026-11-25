@@ -12,7 +12,8 @@ module Reviews
       def self.create_review(current_user:, params:)
         book = Book.available.find_by(slug: params[:book_slug]) ||
                Book.available.find_by(product_key: params[:product_key]) ||
-               Book.available.find_by(id: params[:book_id])
+               Book.available.find_by(id: params[:book_id]) ||
+               (params[:book_slug].to_s.match?(/\A\d+\z/) ? Book.available.find_by(id: params[:book_slug]) : nil)
         return { status: false, code: 404, data: nil, message: "Không tìm thấy sách" } if book.blank?
 
         review = ProductReview.new(

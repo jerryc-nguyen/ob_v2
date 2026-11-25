@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { observer } from "mobx-react-lite";
+import { useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@components/ui/card";
@@ -17,14 +18,15 @@ import { reviewsApi, useBookReviews } from "@domain/reviews";
 export const ReviewBookPage = observer(function ReviewBookPage({ slug }: { slug: string }) {
   const router = useRouter();
   const rootStore = useRootStore();
+  const queryClient = useQueryClient();
   const { data: bookRes } = useBookDetail(slug);
   const { data: reviewsRes } = useBookReviews(slug);
+  const currentUserId = authStore.currentUser?.id;
 
   const existingReview = React.useMemo(() => {
-    const uid = authStore.currentUser?.id;
-    if (!uid || !reviewsRes?.data?.items) return null;
-    return reviewsRes.data.items.find((r) => r.user?.id === uid && r.confirmed_origin) || null;
-  }, [reviewsRes, authStore.currentUser?.id]);
+    if (!currentUserId || !reviewsRes?.data?.items) return null;
+    return reviewsRes.data.items.find((r) => r.user?.id === currentUserId && r.confirmed_origin) || null;
+  }, [reviewsRes, currentUserId]);
 
   const [title, setTitle] = React.useState("");
   const [content, setContent] = React.useState("");
@@ -64,6 +66,9 @@ export const ReviewBookPage = observer(function ReviewBookPage({ slug }: { slug:
 
       if (res.status) {
         toast.success(existingReview ? "Đã cập nhật review!" : "Đã đăng review!");
+        queryClient.invalidateQueries({ queryKey: ["book", slug] });
+        queryClient.invalidateQueries({ queryKey: ["book-reviews", slug] });
+        queryClient.invalidateQueries({ queryKey: ["feeds"] });
         router.push(`/books/${slug}`);
       } else {
         toast.error(res.message);

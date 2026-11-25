@@ -8,7 +8,7 @@ module Reviews
         return { error: "Loại đối tượng vote không hợp lệ" } unless ALLOWED_TYPES.include?(votable_type.to_s)
 
         klass = normalized_type.constantize
-        votable = klass.find_by(id: votable_id)
+        votable = normalized_type == "Post" ? Post.available.find_by(id: votable_id) : klass.find_by(id: votable_id)
         return { error: "Không tìm thấy đối tượng" } if votable.blank?
 
         existing = Vote.find_by(votable_type: normalized_type, votable_id: votable.id, voter: voter)

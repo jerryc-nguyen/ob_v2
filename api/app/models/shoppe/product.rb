@@ -15,7 +15,7 @@ module Shoppe
     before_save :assign_slug_and_searchable_text
 
     def cover_image_url
-      images_str&.first.presence || attachments.order(:nth).first&.file_url
+      attachments.order(:nth).first&.file_url.presence || book_detail&.images_str&.first
     end
 
     private

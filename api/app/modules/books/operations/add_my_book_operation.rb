@@ -29,12 +29,14 @@ module Books
         return { status: true, code: 200, data: Books::Serializers::BookSerializer.represent(existing).as_json, message: "Sách đã có trong thư viện" } if existing.present?
 
         pd ||= ProductDetail.create!(product_key: @params[:product_key], owners_count: 1)
+        book_name = @params[:name].presence || template&.name
+        return { status: false, code: 422, data: nil, message: "Tên sách không được để trống" } if book_name.blank?
+
         book = @current_user.my_books.create!(
-          name: @params[:name].presence || template&.name,
+          name: book_name,
           author: @params[:author].presence || template&.author,
           description: @params[:description].presence || template&.description,
           isbn13: @params[:isbn13].presence || template&.isbn13,
-          images_str: template&.images_str || [],
           product_key: pd.product_key,
           product_detail: pd
         )

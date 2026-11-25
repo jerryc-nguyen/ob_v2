@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { observer } from "mobx-react-lite";
+import { useQueryClient } from "@tanstack/react-query";
 import { BookmarkPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
@@ -12,6 +13,7 @@ import { useCollections } from "../hooks/useCollections";
 
 export const ShelfSelector = observer(function ShelfSelector({ bookId }: { bookId: number }) {
   const rootStore = useRootStore();
+  const queryClient = useQueryClient();
   const userSlug = authStore.currentUser?.slug;
   const { data } = useCollections(userSlug);
   const [open, setOpen] = React.useState(false);
@@ -21,6 +23,9 @@ export const ShelfSelector = observer(function ShelfSelector({ bookId }: { bookI
       const res = await collectionsApi.toggleBookInCollection(colSlug, bookId);
       if (res.status) {
         toast.success(res.data.added ? `Đã thêm vào "${colName}"` : `Đã gỡ khỏi "${colName}"`);
+        queryClient.invalidateQueries({ queryKey: ["collections"] });
+        queryClient.invalidateQueries({ queryKey: ["collection"] });
+        queryClient.invalidateQueries({ queryKey: ["book"] });
         setOpen(false);
       }
     } catch {

@@ -9,7 +9,11 @@ module Collections
         book = Book.available.find_by(id: book_id)
         return { status: false, code: 404, data: nil, message: "Không tìm thấy sách" } if book.blank?
 
-        existing = col.product_collections.find_by(product_id: book.id)
+        existing = if book.product_detail_id.present?
+                     col.product_collections.where("product_id = ? OR product_detail_id = ?", book.id, book.product_detail_id).first
+                   else
+                     col.product_collections.find_by(product_id: book.id)
+                   end
         added = false
         if existing.present?
           existing.destroy!

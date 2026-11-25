@@ -61,5 +61,14 @@ RSpec.describe "Reviews, Feeds, Comments & Votes API", type: :request do
       expect(response).to have_http_status(:ok)
       expect(review.reload.cached_votes_up).to eq(0)
     end
+
+    it "rejects voting on soft-deleted posts and resolves book reviews by numeric id" do
+      deleted_review = ProductReview.create!(user: user, reviewed_book: book, product_key: book.product_key, content: "Gone", vote_star: 4, confirmed_origin: true, deleted_at: Time.current)
+      post "/api/v1/votes/toggle", params: { votable_type: "Post", votable_id: deleted_review.id }, headers: auth_headers
+      expect(response).to have_http_status(:unprocessable_content)
+
+      get "/api/v1/books/#{book.id}/reviews"
+      expect(response).to have_http_status(:ok)
+    end
   end
 end

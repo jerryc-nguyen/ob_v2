@@ -42,4 +42,15 @@ RSpec.describe "Core Obook Models", type: :model do
     expect(review.votes).to include(vote)
     expect(rating.resource).to eq(book)
   end
+
+  it "resolves cover_image_url from Shoppe::Attachment original_url or BookDetail without shoppe_products.images_str" do
+    expect(Shoppe::Product.column_names).not_to include("images_str")
+    user = User.create!(email: "img@example.com", oauth_name: "Img", provider: "google_oauth2", uid: "u_img")
+    BookDetail.create!(product_key: "img-key", name: "Img Book", images_str: ["https://cdn.example/detail.jpg"])
+    book = Book.create!(name: "Img Book", owner: user, product_key: "img-key")
+    expect(book.cover_image_url).to eq("https://cdn.example/detail.jpg")
+
+    Shoppe::Attachment.create!(attachable: book, file: "fallback.jpg", cached_urls: { "original_url" => "https://cdn.example/attach.jpg" })
+    expect(book.reload.cover_image_url).to eq("https://cdn.example/attach.jpg")
+  end
 end

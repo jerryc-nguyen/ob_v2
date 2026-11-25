@@ -14,11 +14,7 @@ export function SearchBar({ placeholder = "Tìm kiếm tên sách, tác giả...
 
   React.useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
+    if (!trimmed) return;
 
     const timer = setTimeout(async () => {
       try {
@@ -40,7 +36,14 @@ export function SearchBar({ placeholder = "Tìm kiếm tên sách, tác giả...
       <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
       <Input
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value;
+          setQuery(val);
+          if (!val.trim()) {
+            setResults([]);
+            setOpen(false);
+          }
+        }}
         onFocus={() => results.length > 0 && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 180)}
         placeholder={placeholder}
