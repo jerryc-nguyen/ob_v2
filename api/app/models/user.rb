@@ -28,6 +28,7 @@ class User < ApplicationRecord
   has_many :product_reviews, -> { where(type: "ProductReview", deleted_at: nil) }, class_name: "ProductReview", foreign_key: :user_id
   has_many :comments, dependent: :destroy
   has_many :votes, as: :voter, dependent: :destroy
+  has_many :oauths, dependent: :destroy
 
   before_save :assign_defaults
 

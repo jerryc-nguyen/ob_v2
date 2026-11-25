@@ -9,7 +9,7 @@ default: &default
 
 development:
   <<: *default
-  database: <%= ENV.fetch("PGDATABASE", "ob_v2_development") %>
+  database: <%= ENV.fetch("PGDATABASE", "obook_prod_27_06_2022") %>
   <% if ENV["DATABASE_URL"].present? %>
   url: <%= ENV["DATABASE_URL"] %>
   <% end %>
