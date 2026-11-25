@@ -7,7 +7,14 @@ module Books
       expose :name
       expose :author
       expose :isbn13
-      expose :description
+      expose :description do |book|
+        raw = book.description.presence || book.book_detail&.description
+        next nil if raw.blank?
+
+        with_breaks = raw.to_s.gsub(%r{<br\s*/?>|</(?:p|div|li|h[1-6])>}i, "\n")
+        plain = Nokogiri::HTML.fragment(with_breaks).text
+        plain.gsub(/\r\n?/, "\n").gsub(/\n{3,}/, "\n\n").strip
+      end
       expose :cover_image_url
       expose :rating_average
       expose :rating_count

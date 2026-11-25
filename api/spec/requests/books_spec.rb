@@ -34,6 +34,25 @@ RSpec.describe "Books API", type: :request do
       get "/api/v1/books/non-existent-slug"
       expect(response).to have_http_status(:not_found)
     end
+
+    it "cleans crawled HTML tags and entities from book description" do
+      book = Book.create!(
+        name: "IELTS Listening",
+        author: "Collins",
+        owner: user,
+        product_key: "ielts-clean",
+        slug: "ielts-clean",
+        description: "<p><strong>Introduction</strong></p><p>First line<br>Second &amp; third</p>"
+      )
+
+      get "/api/v1/books/#{book.slug}"
+      expect(response).to have_http_status(:ok)
+      desc = JSON.parse(response.body).dig("data", "description")
+      expect(desc).not_to include("<strong>")
+      expect(desc).not_to include("<p>")
+      expect(desc).to include("Introduction")
+      expect(desc).to include("Second & third")
+    end
   end
 
   describe "Personal Library (/api/v1/my_books & /api/v1/users/:slug/books)" do
