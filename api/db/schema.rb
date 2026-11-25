@@ -223,7 +223,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_000001) do
     t.bigint "product_detail_id"
     t.datetime "published_at"
     t.datetime "deleted_at"
-    t.string "images_str", default: [], array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["owner_id"], name: "index_shoppe_products_on_owner_id"
