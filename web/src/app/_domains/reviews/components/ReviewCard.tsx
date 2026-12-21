@@ -136,11 +136,15 @@ export function ReviewCard({
           {!hideBookMeta && review.book && (
             <Link
               href={reviewHref}
-              className="hidden sm:flex w-32 md:w-40 aspect-[16/10] shrink-0 items-center justify-center rounded-sm border border-[#F2F2F2] bg-[#F7F4ED] p-2 transition-opacity hover:opacity-90"
+              className="hidden sm:flex w-32 md:w-40 aspect-[16/10] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#F2F2F2] bg-[#F7F4ED] p-2 transition-opacity hover:opacity-90"
               aria-label={headline}
             >
-              <div className="h-full aspect-[2/3] shadow-xs">
-                <BookCoverImage src={review.book.cover_image_url} title={review.book.name} />
+              <div className="h-full aspect-[2/3] shrink-0 overflow-hidden rounded-sm shadow-xs">
+                <BookCoverImage
+                  src={review.book.cover_image_url}
+                  title={review.book.name}
+                  className="h-full"
+                />
               </div>
             </Link>
           )}

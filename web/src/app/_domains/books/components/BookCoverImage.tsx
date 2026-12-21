@@ -19,14 +19,19 @@ export function BookCoverImage({
     return (
       <div
         className={cn(
-          "flex aspect-[2/3] w-full flex-col items-center justify-center rounded-sm border border-[#E6E6E6] bg-[#F7F4ED] p-3 text-center",
+          "@container relative aspect-[2/3] w-full overflow-hidden rounded-sm border border-[#E6E6E6] bg-[#F7F4ED]",
           className
         )}
       >
-        <BookOpen className="mb-2 h-6 w-6 text-[#6B6B6B]" strokeWidth={1.5} />
-        <span className="line-clamp-3 font-serif text-xs font-semibold leading-snug text-[#242424]">
-          {title}
-        </span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-1.5 text-center @[80px]:p-2 @[120px]:p-3">
+          <BookOpen
+            className="mb-1 h-4 w-4 shrink-0 text-[#6B6B6B] @[80px]:mb-1.5 @[80px]:h-5 @[80px]:w-5 @[120px]:mb-2 @[120px]:h-6 @[120px]:w-6"
+            strokeWidth={1.5}
+          />
+          <span className="line-clamp-2 w-full break-words font-serif text-[9px] font-semibold leading-tight text-[#242424] @[80px]:line-clamp-3 @[80px]:text-[11px] @[80px]:leading-snug @[120px]:text-xs">
+            {title}
+          </span>
+        </div>
       </div>
     );
   }
