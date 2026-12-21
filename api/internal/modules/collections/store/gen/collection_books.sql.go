@@ -84,6 +84,24 @@ func (q *Queries) GetCollectionBook(ctx context.Context, arg GetCollectionBookPa
 	return i, err
 }
 
+const getCollectionBookByID = `-- name: GetCollectionBookByID :one
+SELECT id, collection_id, book_id, votes_count, created_at, updated_at FROM collection_books WHERE id = $1 LIMIT 1
+`
+
+func (q *Queries) GetCollectionBookByID(ctx context.Context, id int64) (CollectionBook, error) {
+	row := q.db.QueryRow(ctx, getCollectionBookByID, id)
+	var i CollectionBook
+	err := row.Scan(
+		&i.ID,
+		&i.CollectionID,
+		&i.BookID,
+		&i.VotesCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listCollectionBooks = `-- name: ListCollectionBooks :many
 SELECT id, collection_id, book_id, votes_count, created_at, updated_at FROM collection_books
 WHERE collection_id = $1
@@ -122,4 +140,21 @@ func (q *Queries) ListCollectionBooks(ctx context.Context, arg ListCollectionBoo
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateCollectionBookVotesCount = `-- name: UpdateCollectionBookVotesCount :exec
+UPDATE collection_books
+SET votes_count = $2,
+    updated_at = now()
+WHERE id = $1
+`
+
+type UpdateCollectionBookVotesCountParams struct {
+	ID         int64
+	VotesCount int32
+}
+
+func (q *Queries) UpdateCollectionBookVotesCount(ctx context.Context, arg UpdateCollectionBookVotesCountParams) error {
+	_, err := q.db.Exec(ctx, updateCollectionBookVotesCount, arg.ID, arg.VotesCount)
+	return err
 }

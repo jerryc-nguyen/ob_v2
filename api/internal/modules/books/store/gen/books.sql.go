@@ -413,3 +413,40 @@ func (q *Queries) ListTrendingBooks(ctx context.Context, arg ListTrendingBooksPa
 	}
 	return items, nil
 }
+
+const updateBookRating = `-- name: UpdateBookRating :one
+UPDATE books
+SET
+    rating_count = $2,
+    rating_average = $3,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, slug, product_key, name, author, isbn13, description, cover_image_url, rating_average, rating_count, owners_count, created_at, updated_at
+`
+
+type UpdateBookRatingParams struct {
+	ID            int64
+	RatingCount   int32
+	RatingAverage float64
+}
+
+func (q *Queries) UpdateBookRating(ctx context.Context, arg UpdateBookRatingParams) (Book, error) {
+	row := q.db.QueryRow(ctx, updateBookRating, arg.ID, arg.RatingCount, arg.RatingAverage)
+	var i Book
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.ProductKey,
+		&i.Name,
+		&i.Author,
+		&i.Isbn13,
+		&i.Description,
+		&i.CoverImageUrl,
+		&i.RatingAverage,
+		&i.RatingCount,
+		&i.OwnersCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

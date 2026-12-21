@@ -55,6 +55,17 @@ type CollectionBook struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type Comment struct {
+	ID            int64
+	ReviewID      int64
+	UserID        int64
+	ParentID      *int64
+	Comment       string
+	CachedVotesUp int32
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type OauthAccount struct {
 	ID          int64
 	UserID      int64
@@ -65,6 +76,23 @@ type OauthAccount struct {
 	OauthAvatar string
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+}
+
+type Review struct {
+	ID              int64
+	UserID          int64
+	BookID          int64
+	ProductKey      string
+	Title           string
+	Content         string
+	ContentHtml     string
+	VoteStar        int32
+	ConfirmedOrigin bool
+	CachedVotesUp   int32
+	CommentsCount   int32
+	DeletedAt       pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
 }
 
 type User struct {
@@ -93,4 +121,12 @@ type UserBook struct {
 	DeletedAt         pgtype.Timestamptz
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
+}
+
+type Vote struct {
+	ID         int64
+	UserID     int64
+	TargetType string
+	TargetID   int64
+	CreatedAt  pgtype.Timestamptz
 }

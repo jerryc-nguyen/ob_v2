@@ -221,6 +221,12 @@ func (m *memColQuerier) DeleteCollectionBookByID(ctx context.Context, id int64) 
 	delete(m.cbs, id)
 	return nil
 }
+func (m *memColQuerier) GetCollectionBookByID(ctx context.Context, id int64) (gen.CollectionBook, error) {
+	return gen.CollectionBook{}, pgx.ErrNoRows
+}
+func (m *memColQuerier) UpdateCollectionBookVotesCount(ctx context.Context, arg gen.UpdateCollectionBookVotesCountParams) error {
+	return nil
+}
 
 func TestCreateAndToggleBookAndDetail(t *testing.T) {
 	q := newMemColQuerier()

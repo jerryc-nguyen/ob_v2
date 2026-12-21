@@ -24,3 +24,12 @@ RETURNING *;
 
 -- name: DeleteCollectionBookByID :exec
 DELETE FROM collection_books WHERE id = $1;
+
+-- name: GetCollectionBookByID :one
+SELECT * FROM collection_books WHERE id = $1 LIMIT 1;
+
+-- name: UpdateCollectionBookVotesCount :exec
+UPDATE collection_books
+SET votes_count = $2,
+    updated_at = now()
+WHERE id = $1;

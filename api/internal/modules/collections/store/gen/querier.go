@@ -16,6 +16,7 @@ type Querier interface {
 	CreateCollectionBook(ctx context.Context, arg CreateCollectionBookParams) (CollectionBook, error)
 	DeleteCollectionBookByID(ctx context.Context, id int64) error
 	GetCollectionBook(ctx context.Context, arg GetCollectionBookParams) (CollectionBook, error)
+	GetCollectionBookByID(ctx context.Context, id int64) (CollectionBook, error)
 	GetCollectionByID(ctx context.Context, id int64) (Collection, error)
 	GetCollectionBySlug(ctx context.Context, slug string) (Collection, error)
 	GetCollectionBySlugAndOwner(ctx context.Context, arg GetCollectionBySlugAndOwnerParams) (Collection, error)
@@ -24,6 +25,7 @@ type Querier interface {
 	ListCollectionsByOwnerID(ctx context.Context, arg ListCollectionsByOwnerIDParams) ([]Collection, error)
 	ListPublicCollections(ctx context.Context, arg ListPublicCollectionsParams) ([]Collection, error)
 	SyncCollectionBooksCount(ctx context.Context, collectionID int64) (Collection, error)
+	UpdateCollectionBookVotesCount(ctx context.Context, arg UpdateCollectionBookVotesCountParams) error
 }
 
 var _ Querier = (*Queries)(nil)

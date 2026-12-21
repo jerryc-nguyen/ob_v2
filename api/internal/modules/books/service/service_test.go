@@ -150,6 +150,9 @@ func (m *memBooksQuerier) DecrementBookOwnersCount(ctx context.Context, id int64
 	m.books[id] = b
 	return b, nil
 }
+func (m *memBooksQuerier) UpdateBookRating(ctx context.Context, arg gen.UpdateBookRatingParams) (gen.Book, error) {
+	return gen.Book{}, nil
+}
 func (m *memBooksQuerier) ListActiveUserBooksByUserID(ctx context.Context, arg gen.ListActiveUserBooksByUserIDParams) ([]gen.ListActiveUserBooksByUserIDRow, error) {
 	var out []gen.ListActiveUserBooksByUserIDRow
 	for _, ub := range m.userBooks {

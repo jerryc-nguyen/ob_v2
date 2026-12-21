@@ -2,6 +2,9 @@ package collections
 
 import (
 	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 
 	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/collections/store/gen"
@@ -37,4 +40,15 @@ func (r *PublicCollectionReader) ListByBookID(ctx context.Context, bookID int64,
 		})
 	}
 	return out, nil
+}
+
+func (r *PublicCollectionReader) ExistsCollectionBook(ctx context.Context, id int64) (bool, error) {
+	_, err := r.queries.GetCollectionBookByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
 }

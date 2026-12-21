@@ -11,4 +11,5 @@ type CollectionSummary struct {
 
 type CollectionReader interface {
 	ListByBookID(ctx context.Context, bookID int64, limit int32) ([]CollectionSummary, error)
+	ExistsCollectionBook(ctx context.Context, id int64) (bool, error)
 }

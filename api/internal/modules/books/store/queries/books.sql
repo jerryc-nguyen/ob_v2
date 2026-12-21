@@ -66,3 +66,12 @@ SET owners_count = GREATEST(owners_count - 1, 0),
     updated_at = now()
 WHERE id = $1
 RETURNING *;
+
+-- name: UpdateBookRating :one
+UPDATE books
+SET
+    rating_count = $2,
+    rating_average = $3,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;

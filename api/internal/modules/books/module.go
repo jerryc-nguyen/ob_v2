@@ -54,3 +54,7 @@ func (m *Module) PublicReader() contracts.BookReader {
 func (m *Module) SetCollectionReader(cr contracts.CollectionReader) {
 	m.bookHandler.SetCollectionReader(cr)
 }
+
+func (m *Module) SetReviewStatsReader(rr contracts.ReviewStatsReader) {
+	m.bookHandler.SetReviewStatsReader(rr)
+}

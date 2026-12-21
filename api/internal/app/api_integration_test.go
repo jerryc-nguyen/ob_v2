@@ -13,10 +13,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertest"
 	"github.com/stretchr/testify/require"
 
 	"ob_v2/api/internal/app"
 	"ob_v2/api/internal/config"
+	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/platform/logger"
 )
 
@@ -31,7 +34,7 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 
-	_, err = pool.Exec(ctx, "TRUNCATE TABLE collection_books, collections, user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
+	_, err = pool.Exec(ctx, "TRUNCATE TABLE river_job, votes, comments, reviews, collection_books, collections, user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
 	require.NoError(t, err)
 
 	cfg := config.Config{
@@ -128,4 +131,14 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	reqToggle.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
 	router.ServeHTTP(wToggle, reqToggle)
 	require.Equal(t, http.StatusOK, wToggle.Code)
+
+	// POST /api/v1/reviews -> enqueues ReviewRatingChangedArgs in river_job
+	wRev := httptest.NewRecorder()
+	reqRev := httptest.NewRequest(http.MethodPost, "/api/v1/reviews", bytes.NewBufferString(`{"book_id":1,"title":"Great","content":"Awesome Go book","vote_star":5}`))
+	reqRev.Header.Set("Content-Type", "application/json")
+	reqRev.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
+	router.ServeHTTP(wRev, reqRev)
+	require.Equal(t, http.StatusCreated, wRev.Code)
+
+	rivertest.RequireInserted(ctx, t, riverpgxv5.New(pool), &contracts.ReviewRatingChangedArgs{BookID: 1}, nil)
 }

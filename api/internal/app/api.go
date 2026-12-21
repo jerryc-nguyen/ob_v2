@@ -13,6 +13,7 @@ import (
 	"ob_v2/api/internal/modules/auth"
 	"ob_v2/api/internal/modules/books"
 	"ob_v2/api/internal/modules/collections"
+	"ob_v2/api/internal/modules/reviews"
 	"ob_v2/api/internal/platform/db"
 	"ob_v2/api/internal/platform/middleware"
 	"ob_v2/api/internal/platform/queue"
@@ -20,7 +21,8 @@ import (
 )
 
 func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.Engine, error) {
-	if _, err := queue.NewInsertOnlyClient(pool); err != nil {
+	riverClient, err := queue.NewInsertOnlyClient(pool)
+	if err != nil {
 		return nil, err
 	}
 
@@ -54,6 +56,18 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 	})
 	booksMod.SetCollectionReader(collectionsMod.PublicReader())
 
+	reviewsMod := reviews.New(reviews.Deps{
+		Pool:             pool,
+		TxManager:        txMgr,
+		RiverClient:      riverClient,
+		UserReader:       authMod.PublicReader(),
+		BookReader:       booksMod.PublicReader(),
+		CollectionReader: collectionsMod.PublicReader(),
+		Sanitizer:        san,
+		Logger:           log,
+	})
+	booksMod.SetReviewStatsReader(reviewsMod.PublicStatsReader())
+
 	r := gin.New()
 	r.Use(
 		middleware.RequestID(),
@@ -79,6 +93,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 	authMod.RegisterRoutes(v1)
 	booksMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	collectionsMod.RegisterRoutes(v1, authMod.TokenVerifier())
+	reviewsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 
 	return r, nil
 }

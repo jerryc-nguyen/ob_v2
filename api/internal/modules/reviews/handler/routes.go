@@ -1,0 +1,25 @@
+package handler
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"ob_v2/api/internal/contracts"
+	"ob_v2/api/internal/platform/middleware"
+)
+
+func RegisterRoutes(v1 *gin.RouterGroup, h *ReviewHandler, verifier contracts.TokenVerifier) {
+	v1.GET("/feeds", h.Feeds)
+	v1.GET("/books/:slug/reviews", h.BookReviews)
+
+	authed := v1.Group("", middleware.RequireAuth(verifier))
+	{
+		authed.POST("/reviews", h.CreateReview)
+		authed.PATCH("/reviews/:id", h.UpdateReview)
+		authed.DELETE("/reviews/:id", h.DeleteReview)
+
+		authed.POST("/comments", h.CreateComment)
+		authed.DELETE("/comments/:id", h.DeleteComment)
+
+		authed.POST("/votes/toggle", h.ToggleVote)
+	}
+}

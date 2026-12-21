@@ -28,6 +28,7 @@ type Querier interface {
 	ListRecentBooks(ctx context.Context, arg ListRecentBooksParams) ([]Book, error)
 	ListTrendingBooks(ctx context.Context, arg ListTrendingBooksParams) ([]Book, error)
 	SoftDeleteUserBook(ctx context.Context, id int64) (UserBook, error)
+	UpdateBookRating(ctx context.Context, arg UpdateBookRatingParams) (Book, error)
 	UpdateUserBookCustomFields(ctx context.Context, arg UpdateUserBookCustomFieldsParams) (UserBook, error)
 }
 

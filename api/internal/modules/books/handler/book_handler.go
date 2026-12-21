@@ -20,10 +20,11 @@ type BookService interface {
 }
 
 type BookHandler struct {
-	svc              BookService
-	collectionReader contracts.CollectionReader
-	san              *sanitizer.Sanitizer
-	log              *slog.Logger
+	svc               BookService
+	collectionReader  contracts.CollectionReader
+	reviewStatsReader contracts.ReviewStatsReader
+	san               *sanitizer.Sanitizer
+	log               *slog.Logger
 }
 
 func NewBookHandler(svc BookService, san *sanitizer.Sanitizer, log *slog.Logger) *BookHandler {
@@ -32,6 +33,10 @@ func NewBookHandler(svc BookService, san *sanitizer.Sanitizer, log *slog.Logger)
 
 func (h *BookHandler) SetCollectionReader(cr contracts.CollectionReader) {
 	h.collectionReader = cr
+}
+
+func (h *BookHandler) SetReviewStatsReader(rr contracts.ReviewStatsReader) {
+	h.reviewStatsReader = rr
 }
 
 func (h *BookHandler) List(c *gin.Context) {
@@ -75,9 +80,16 @@ func (h *BookHandler) Detail(c *gin.Context) {
 		}
 	}
 
+	var reviewsCount int64
+	if h.reviewStatsReader != nil {
+		if stats, sErr := h.reviewStatsReader.GetBookRatingStats(c.Request.Context(), item.BookID); sErr == nil {
+			reviewsCount = int64(stats.Count)
+		}
+	}
+
 	httpkit.OK(c, BookDetailDTO{
 		BookDTO:      toBookDTO(item, h.san),
-		ReviewsCount: 0,
+		ReviewsCount: reviewsCount,
 		Collections:  cols,
 	}, "OK")
 }
