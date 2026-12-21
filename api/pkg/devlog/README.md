@@ -10,7 +10,8 @@ Trong Ruby on Rails, mọi request ở môi trường `development` đều in ra
 ```text
 Started POST "/api/v1/auth/dev_login" for ::1 at 2026-12-21 12:50:12 +0700
   Parameters: {"email":"e2e@example.com","token":"[FILTERED]"}
-  SQL (1.2ms)  SELECT id, email FROM users WHERE LOWER(email) = LOWER($1)  args=[e2e@example.com]
+  User Load (1.2ms)  SELECT id, email FROM users WHERE LOWER(email) = LOWER($1)  args=[e2e@example.com]
+  ↳ internal/modules/auth/service/dev_login.go:42:in 'service.(*Service).DevLogin'
 Completed 200 OK in 6.4ms
 ```
 
@@ -30,7 +31,7 @@ Trong Go, **HTTP Router (`gin`)** và **Database Driver (`pgx/v5`)** là 2 thư 
 pkg/devlog/
 ├── devlog.go       # Core Logger, Config, io.MultiWriter (stdout + file), sync.Mutex, ANSI colors
 ├── gin.go          # HTTP middleware: Started, Parameters (redact + restore body), Completed
-├── pgx.go          # pgx.QueryTracer: TraceQueryStart / TraceQueryEnd đo thời gian SQL
+├── pgx.go          # pgx.QueryTracer: Model Load/Count/Create/Update/Destroy + ↳ caller file:line:in 'fn'
 ├── devlog_test.go  # Unit tests dùng bytes.Buffer & httptest (không cần DB thật)
 └── README.md       # Tài liệu này
 ```
@@ -43,9 +44,9 @@ pkg/devlog/
 3. **Đọc & Khôi phục `Request.Body` (`gin.go`):**
    - `c.Request.Body` là một `io.ReadCloser` chỉ đọc được **1 lần**. Nếu middleware đọc body để log rồi không trả lại, handler phía sau gọi `c.ShouldBindJSON` sẽ nhận được `EOF` (body rỗng)!
    - Giải pháp chuẩn Go: đọc tối đa 8KB qua `io.LimitReader`, rồi gán lại `c.Request.Body = io.NopCloser(bytes.NewBuffer(raw))`.
-4. **`context.Context` để truyền state giữa Start và End (`pgx.go`):**
-   - `TraceQueryStart` trả về một `ctx` mới mang theo `queryTrace{start, sql, args}` bằng `context.WithValue` (dùng unexported struct `queryCtxKey{}` làm key để tránh đụng key với package khác).
-   - Khi query chạy xong, `TraceQueryEnd` lấy lại `queryTrace` từ `ctx` để tính `time.Since(tr.start)`.
+4. **`context.Context` & `runtime.Callers` trong `pgx.go`:**
+   - `TraceQueryStart` dùng `runtime.Callers` + `runtime.CallersFrames` bỏ qua các frame trung gian (`pkg/devlog`, `pgx`, `store/gen`, `runtime.`) để lấy đúng dòng gọi trong `service/` (`file:line:in 'pkg.Method'`), rồi truyền `queryTrace{start, sql, args, caller}` qua `context.WithValue`.
+   - Khi query chạy xong, `TraceQueryEnd` tính `time.Since(tr.start)`, phân loại SQL thành `Model Load/Count/Create/Update/Destroy`, in màu ANSI (tô đỏ nếu lỗi hoặc `>= SlowQueryLimit`), và in dòng `  ↳ ...` ngay bên dưới.
 
 ---
 
@@ -66,10 +67,10 @@ sequenceDiagram
     Gin->>Out: Started POST "/api/v1/my_books" ... + Parameters
     Gin->>Handler: c.Next()
     Handler->>Pgx: TraceQueryStart(ctx, SQL, Args)
-    Pgx-->>Handler: ctx (gắn start time)
+    Pgx-->>Handler: ctx (gắn start time + caller file:line:in 'fn')
     Note over Handler: Postgres thực thi SQL
     Handler->>Pgx: TraceQueryEnd(ctx, Err)
-    Pgx->>Out: SQL (1.4ms) INSERT INTO books ... (đỏ nếu lỗi/slow)
+    Pgx->>Out: Book Create (1.4ms) INSERT INTO books ... + ↳ service/...:in '...'
     Handler-->>Gin: Trả về response
     Gin->>Out: Completed 201 Created in 11.2ms
     Gin-->>Client: HTTP 201 JSON
@@ -88,7 +89,7 @@ dl, closeLog := devlog.New(devlog.Config{
 })
 defer closeLog()
 
-// 1. Gắn vào pgxpool (chỉ nên bật ở APP_ENV=development)
+// 1. Gắn vào pgxpool (bật khi LOG_LEVEL=debug; trên prod ghi STDOUT với NoColor: true)
 poolCfg.ConnConfig.Tracer = dl.PgxTracer()
 
 // 2. Gắn vào Gin
