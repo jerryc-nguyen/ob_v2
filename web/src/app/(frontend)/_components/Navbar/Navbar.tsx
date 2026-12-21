@@ -2,16 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { observer } from "mobx-react-lite";
-import { BookOpen, LogOut, User } from "lucide-react";
+import { LogOut, PenLine } from "lucide-react";
 import { Button } from "@components/ui/button";
 import { Avatar } from "@components/ui/avatar";
 import { useRootStore } from "@common/stores/StoreProvider";
 import { authStore, LoginModal } from "@domain/auth";
 import { SearchBar } from "@domain/search";
+import { cn } from "@common/utils/cn";
 
 export const Navbar = observer(function Navbar() {
   const rootStore = useRootStore();
+  const pathname = usePathname();
 
   React.useEffect(() => {
     authStore.hydrate();
@@ -19,50 +22,96 @@ export const Navbar = observer(function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2 text-lg font-bold text-emerald-700">
-              <BookOpen className="h-5 w-5" />
-              <span>OBook</span>
+      <header className="sticky top-0 z-30 border-b border-[#F2F2F2] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1192px] items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-5 min-w-0 flex-1">
+            <Link
+              href="/"
+              className="shrink-0 font-serif text-2xl font-bold tracking-tight text-[#242424]"
+            >
+              OBook
             </Link>
-            <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-              <Link href="/" className="hover:text-emerald-700">Sách</Link>
-              <Link href="/feeds" className="hover:text-emerald-700">Feeds</Link>
+            <div className="hidden sm:block w-full max-w-[260px] md:max-w-[300px]">
+              <SearchBar />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-5 shrink-0">
+            <nav className="hidden md:flex items-center gap-6 text-sm text-[#6B6B6B]">
+              <Link
+                href="/"
+                className={cn(
+                  "transition-colors hover:text-[#242424]",
+                  pathname === "/" && "text-[#242424] font-medium"
+                )}
+              >
+                Khám phá
+              </Link>
+              <Link
+                href="/feeds"
+                className={cn(
+                  "transition-colors hover:text-[#242424]",
+                  pathname === "/feeds" && "text-[#242424] font-medium"
+                )}
+              >
+                Bảng tin
+              </Link>
             </nav>
-          </div>
 
-          <div className="flex-1 max-w-md">
-            <SearchBar />
-          </div>
-
-          <div className="flex items-center gap-2">
             {authStore.isAuthenticated && authStore.currentUser ? (
-              <>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Link
+                  href="/feeds"
+                  className="hidden sm:inline-flex items-center gap-1.5 text-sm text-[#6B6B6B] hover:text-[#242424] transition-colors"
+                >
+                  <PenLine className="h-4 w-4" />
+                  <span>Viết</span>
+                </Link>
                 <Link
                   href={`/users/${authStore.currentUser.slug}`}
-                  className="flex items-center gap-2 rounded-full border border-slate-200 py-1 pl-1 pr-3 text-sm hover:bg-slate-50"
+                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm transition-colors hover:bg-[#F2F2F2]"
                 >
                   <Avatar
                     src={authStore.currentUser.avatar_url}
                     fallback={authStore.currentUser.name}
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                   />
-                  <span className="hidden sm:inline font-medium text-slate-800">
+                  <span className="hidden lg:inline max-w-[120px] truncate text-sm text-[#242424]">
                     {authStore.currentUser.name}
                   </span>
                 </Link>
-                <Button variant="ghost" size="icon" onClick={authStore.logout} title="Đăng xuất">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={authStore.logout}
+                  title="Đăng xuất"
+                  aria-label="Đăng xuất"
+                  className="h-8 w-8"
+                >
                   <LogOut className="h-4 w-4" />
                 </Button>
-              </>
+              </div>
             ) : (
-              <Button size="sm" onClick={rootStore.openLoginModal}>
-                <User className="h-4 w-4" />
-                Đăng nhập
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={rootStore.openLoginModal}
+                  className="hidden sm:inline-flex text-sm font-normal"
+                >
+                  Đăng nhập
+                </Button>
+                <Button variant="dark" size="sm" onClick={rootStore.openLoginModal} className="px-4">
+                  Bắt đầu đọc
+                </Button>
+              </div>
             )}
           </div>
+        </div>
+
+        {/* Mobile compact search bar */}
+        <div className="border-t border-[#F2F2F2] px-4 py-2 sm:hidden">
+          <SearchBar />
         </div>
       </header>
       <LoginModal />

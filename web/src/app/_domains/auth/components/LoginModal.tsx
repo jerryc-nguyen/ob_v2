@@ -3,7 +3,13 @@
 import * as React from "react";
 import { observer } from "mobx-react-lite";
 import { toast } from "sonner";
-import { Dialog, DialogHeader, DialogTitle } from "@components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@components/ui/dialog";
 import { Input } from "@components/ui/input";
 import { Button } from "@components/ui/button";
 import { useRootStore } from "@common/stores/StoreProvider";
@@ -31,37 +37,44 @@ export const LoginModal = observer(function LoginModal() {
   };
 
   return (
-    <Dialog open={rootStore.isLoginModalOpen} onOpenChange={(open) => !open && rootStore.closeLoginModal()}>
-      <DialogHeader>
-        <DialogTitle>Đăng nhập vào OBook</DialogTitle>
-        <p className="text-sm text-slate-500">
-          Nhập email tài khoản OBook cũ hoặc tạo tài khoản mới để tiếp tục.
-        </p>
-      </DialogHeader>
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">Email</label>
-          <Input
-            type="email"
-            placeholder="reader@obook.vn"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">Tên hiển thị (tuỳ chọn)</label>
-          <Input
-            type="text"
-            placeholder="Nguyễn Văn A"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <Button type="submit" className="w-full" disabled={authStore.loading}>
-          {authStore.loading ? "Đang đăng nhập..." : "Đăng nhập"}
-        </Button>
-      </form>
+    <Dialog
+      open={rootStore.isLoginModalOpen}
+      onOpenChange={(open) => !open && rootStore.closeLoginModal()}
+    >
+      <DialogContent>
+        <DialogHeader className="text-center">
+          <DialogTitle>Chào mừng trở lại.</DialogTitle>
+          <DialogDescription>
+            Nhập email tài khoản OBook của bạn để tiếp tục đọc, lưu sách và viết review.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#242424]">Email</label>
+            <Input
+              type="email"
+              placeholder="reader@obook.vn"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#242424]">
+              Tên hiển thị (tuỳ chọn)
+            </label>
+            <Input
+              type="text"
+              placeholder="Nguyễn Văn A"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <Button type="submit" variant="dark" size="lg" className="w-full" disabled={authStore.loading}>
+            {authStore.loading ? "Đang đăng nhập..." : "Tiếp tục với Email"}
+          </Button>
+        </form>
+      </DialogContent>
     </Dialog>
   );
 });

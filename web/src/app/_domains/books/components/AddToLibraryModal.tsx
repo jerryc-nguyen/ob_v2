@@ -3,7 +3,13 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Dialog, DialogHeader, DialogTitle } from "@components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@components/ui/dialog";
 import { Input } from "@components/ui/input";
 import { Textarea } from "@components/ui/textarea";
 import { Button } from "@components/ui/button";
@@ -52,26 +58,46 @@ export function AddToLibraryModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogHeader>
-        <DialogTitle>Thêm sách mới vào thư viện</DialogTitle>
-      </DialogHeader>
-      <form onSubmit={handleCreate} className="space-y-3">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">Tên sách *</label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} required placeholder="VD: Nhà Giả Kim" />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">Tác giả</label>
-          <Input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="VD: Paulo Coelho" />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">Ghi chú / Mô tả</label>
-          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Cảm nhận ngắn hoặc ghi chú về bản sách của bạn..." />
-        </div>
-        <Button type="submit" className="w-full" disabled={submitting}>
-          {submitting ? "Đang lưu..." : "Lưu vào thư viện"}
-        </Button>
-      </form>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Thêm sách vào thư viện</DialogTitle>
+          <DialogDescription>
+            Lưu đầu sách bạn đang đọc hoặc muốn viết review vào kệ cá nhân.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#242424]">Tên sách *</label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              placeholder="VD: Nhà Giả Kim"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#242424]">Tác giả</label>
+            <Input
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="VD: Paulo Coelho"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[#242424]">
+              Ghi chú / Mô tả
+            </label>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Cảm nhận ngắn hoặc ghi chú về cuốn sách của bạn..."
+            />
+          </div>
+          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+            {submitting ? "Đang lưu..." : "Lưu vào thư viện"}
+          </Button>
+        </form>
+      </DialogContent>
     </Dialog>
   );
 }

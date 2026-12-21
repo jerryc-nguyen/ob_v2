@@ -7,7 +7,11 @@ import { Input } from "@components/ui/input";
 import { searchApi } from "../apis";
 import type { BookItem } from "@domain/books";
 
-export function SearchBar({ placeholder = "Tìm kiếm tên sách, tác giả..." }: { placeholder?: string }) {
+export function SearchBar({
+  placeholder = "Tìm kiếm sách, tác giả...",
+}: {
+  placeholder?: string;
+}) {
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<BookItem[]>([]);
   const [open, setOpen] = React.useState(false);
@@ -32,8 +36,8 @@ export function SearchBar({ placeholder = "Tìm kiếm tên sách, tác giả...
   }, [query]);
 
   return (
-    <div className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+    <div className="relative w-full">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6B6B]" />
       <Input
         value={query}
         onChange={(e) => {
@@ -47,18 +51,24 @@ export function SearchBar({ placeholder = "Tìm kiếm tên sách, tác giả...
         onFocus={() => results.length > 0 && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 180)}
         placeholder={placeholder}
-        className="pl-9"
+        className="h-9 rounded-full border-transparent bg-[#F9F9F9] pl-10 pr-4 text-sm placeholder:text-[#6B6B6B] focus-visible:border-[#E6E6E6] focus-visible:bg-white"
       />
       {open && results.length > 0 && (
-        <div className="absolute left-0 right-0 top-10 z-40 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg">
+        <div className="absolute left-0 right-0 top-11 z-40 rounded-xl border border-[#E6E6E6] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           {results.map((book) => (
             <Link
               key={book.id}
               href={`/books/${book.slug || book.product_key}`}
-              className="flex items-center justify-between rounded-md px-3 py-2 text-sm hover:bg-slate-50"
+              className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-[#F9F9F9]"
             >
-              <span className="font-medium text-slate-900 truncate">{book.name}</span>
-              {book.author && <span className="ml-2 text-xs text-slate-400 shrink-0">{book.author}</span>}
+              <span className="font-serif font-medium text-[#242424] truncate">
+                {book.name}
+              </span>
+              {book.author && (
+                <span className="text-xs text-[#6B6B6B] shrink-0 max-w-[40%] truncate">
+                  {book.author}
+                </span>
+              )}
             </Link>
           ))}
         </div>

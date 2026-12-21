@@ -4,9 +4,9 @@ import * as React from "react";
 import { observer } from "mobx-react-lite";
 import { ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@components/ui/button";
 import { useRootStore } from "@common/stores/StoreProvider";
 import { authStore } from "@domain/auth";
+import { cn } from "@common/utils/cn";
 import { reviewsApi } from "../apis";
 
 export const VoteButton = observer(function VoteButton({
@@ -34,20 +34,24 @@ export const VoteButton = observer(function VoteButton({
         setCount(res.data.votes_count);
       }
     } catch {
-      toast.error("Không thể vote lúc này");
+      toast.error("Không thể bình chọn lúc này");
     }
   };
 
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant={voted ? "default" : "outline"}
       onClick={handleVote}
-      className="h-8 gap-1.5"
+      aria-pressed={voted}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors cursor-pointer",
+        voted
+          ? "bg-[#1A8917]/10 font-medium text-[#1A8917]"
+          : "text-[#6B6B6B] hover:bg-[#F2F2F2] hover:text-[#242424]"
+      )}
     >
-      <ThumbsUp className="h-3.5 w-3.5" />
+      <ThumbsUp className={cn("h-3.5 w-3.5", voted && "fill-current")} />
       <span>{count}</span>
-    </Button>
+    </button>
   );
 });

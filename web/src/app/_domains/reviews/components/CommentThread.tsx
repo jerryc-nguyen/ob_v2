@@ -51,25 +51,33 @@ export const CommentThread = observer(function CommentThread({
   };
 
   return (
-    <div className="mt-4 border-t border-slate-100 pt-3 space-y-3">
-      {comments.map((c) => (
-        <div key={c.id} className="flex items-start gap-2.5 text-sm">
-          <Avatar src={c.user?.avatar_url} fallback={c.user?.name || "U"} className="h-7 w-7" />
-          <div className="flex-1 rounded-lg bg-slate-50 px-3 py-2">
-            <span className="font-medium text-slate-900">{c.user?.name}</span>
-            <p className="text-slate-700 mt-0.5">{c.comment}</p>
-          </div>
+    <div className="mt-5 border-t border-[#F2F2F2] pt-4 space-y-4">
+      {comments.length > 0 && (
+        <div className="space-y-3.5 pl-1 border-l-2 border-[#F2F2F2]">
+          {comments.map((c) => (
+            <div key={c.id} className="flex items-start gap-2.5 pl-3 text-sm">
+              <Avatar
+                src={c.user?.avatar_url}
+                fallback={c.user?.name || "U"}
+                className="h-6 w-6 text-[10px]"
+              />
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-medium text-[#242424]">{c.user?.name}</span>
+                <p className="mt-0.5 text-sm leading-relaxed text-[#242424]/85">{c.comment}</p>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      )}
+      <form onSubmit={handleSubmit} className="flex items-center gap-2">
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Viết bình luận..."
-          className="h-8 text-xs"
+          placeholder="Chia sẻ suy nghĩ của bạn..."
+          className="h-9 rounded-full bg-[#F9F9F9] border-transparent text-xs focus-visible:border-[#E6E6E6] focus-visible:bg-white"
         />
         <Button type="submit" size="sm" disabled={submitting}>
-          Gửi
+          Phản hồi
         </Button>
       </form>
     </div>

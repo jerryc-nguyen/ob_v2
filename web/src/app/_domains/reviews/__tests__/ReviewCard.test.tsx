@@ -1,0 +1,58 @@
+import { describe, it, expect } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReviewCard } from "../components/ReviewCard";
+import type { ReviewItem } from "../types";
+
+const sampleReview: ReviewItem = {
+  id: 42,
+  title: "Một cuốn sách đáng đọc lại nhiều lần",
+  content: "<p>Rất nhiều bài học sâu sắc về tư duy thiết kế phần mềm.</p>",
+  safe_content_html: "<p>Rất nhiều bài học sâu sắc về tư duy thiết kế phần mềm.</p>",
+  vote_star: 5,
+  product_key: "clean-code",
+  product_id: 1,
+  comments_count: 1,
+  cached_votes_up: 12,
+  confirmed_origin: true,
+  created_at: "2026-12-20T00:00:00.000Z",
+  updated_at: "2026-12-20T00:00:00.000Z",
+  user: { id: 1, name: "Minh Anh", slug: "minh-anh", avatar_url: null },
+  book: {
+    id: 1,
+    slug: "clean-code",
+    product_key: "clean-code",
+    name: "Clean Code",
+    author: "Robert C. Martin",
+    cover_image_url: null,
+  },
+  comments: [
+    {
+      id: 100,
+      comment: "Đồng ý với bạn!",
+      created_at: "2026-12-20T01:00:00.000Z",
+      user: { id: 2, name: "Lan Chi", slug: "lan-chi", avatar_url: null },
+    },
+  ],
+};
+
+describe("ReviewCard (Medium Story Row)", () => {
+  it("renders editorial story byline, headline, content, book reference, and toggles comments", () => {
+    const qc = new QueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <ReviewCard review={sampleReview} />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByText("Minh Anh")).toBeInTheDocument();
+    expect(screen.getByText("Một cuốn sách đáng đọc lại nhiều lần")).toBeInTheDocument();
+    expect(screen.getByText(/Rất nhiều bài học sâu sắc/)).toBeInTheDocument();
+    expect(screen.getAllByText("Clean Code").length).toBeGreaterThan(0);
+    expect(screen.getByText("5/5")).toBeInTheDocument();
+
+    expect(screen.queryByText("Đồng ý với bạn!")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /1 bình luận/i }));
+    expect(screen.getByText("Đồng ý với bạn!")).toBeInTheDocument();
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import DOMPurify from "dompurify";
+import { cn } from "@common/utils/cn";
 
 export function SafeReviewContent({ html, className }: { html: string; className?: string }) {
   const clean =
@@ -13,7 +14,10 @@ export function SafeReviewContent({ html, className }: { html: string; className
 
   return (
     <div
-      className={className || "prose prose-sm max-w-none text-slate-700 whitespace-pre-line"}
+      className={cn(
+        "editorial-prose font-serif text-[16px] leading-[1.75] text-[#242424]/90 whitespace-pre-line break-words",
+        className
+      )}
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   );

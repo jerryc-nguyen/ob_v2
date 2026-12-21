@@ -19,12 +19,14 @@ export function BookCoverImage({
     return (
       <div
         className={cn(
-          "flex aspect-[2/3] w-full flex-col items-center justify-center rounded-lg bg-gradient-to-br from-emerald-50 to-teal-100 p-3 text-center border border-emerald-200/60",
+          "flex aspect-[2/3] w-full flex-col items-center justify-center rounded-sm border border-[#E6E6E6] bg-[#F7F4ED] p-3 text-center",
           className
         )}
       >
-        <BookOpen className="mb-2 h-7 w-7 text-emerald-600" />
-        <span className="line-clamp-3 text-xs font-semibold text-emerald-900">{title}</span>
+        <BookOpen className="mb-2 h-6 w-6 text-[#6B6B6B]" strokeWidth={1.5} />
+        <span className="line-clamp-3 font-serif text-xs font-semibold leading-snug text-[#242424]">
+          {title}
+        </span>
       </div>
     );
   }
@@ -34,7 +36,10 @@ export function BookCoverImage({
       src={src}
       alt={title}
       onError={() => setFailed(true)}
-      className={cn("aspect-[2/3] w-full rounded-lg object-cover bg-slate-100", className)}
+      className={cn(
+        "aspect-[2/3] w-full rounded-sm object-cover bg-[#F7F4ED] ring-1 ring-black/5",
+        className
+      )}
     />
   );
 }

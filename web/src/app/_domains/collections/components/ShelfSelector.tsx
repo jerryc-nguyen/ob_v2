@@ -46,22 +46,22 @@ export const ShelfSelector = observer(function ShelfSelector({ bookId }: { bookI
         }}
       >
         <BookmarkPlus className="h-4 w-4" />
-        Lưu vào kệ / Bộ sưu tập
+        Lưu vào kệ
       </Button>
       {open && data?.data?.items && (
-        <div className="absolute left-0 top-11 z-30 w-60 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+        <div className="absolute left-0 top-11 z-30 w-64 rounded-xl border border-[#E6E6E6] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           {data.data.items.length === 0 ? (
-            <p className="p-2 text-xs text-slate-500">Chưa có bộ sưu tập nào.</p>
+            <p className="p-2.5 text-xs text-[#6B6B6B]">Chưa có bộ sưu tập nào.</p>
           ) : (
             data.data.items.map((col) => (
               <button
                 key={col.id}
                 type="button"
                 onClick={() => handleToggle(col.slug, col.name)}
-                className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-slate-100 cursor-pointer"
+                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#242424] transition-colors hover:bg-[#F9F9F9] cursor-pointer"
               >
-                <span className="truncate">{col.name}</span>
-                <span className="text-xs text-slate-400">{col.books_count}</span>
+                <span className="truncate font-medium">{col.name}</span>
+                <span className="text-xs text-[#6B6B6B]">{col.books_count}</span>
               </button>
             ))
           )}
