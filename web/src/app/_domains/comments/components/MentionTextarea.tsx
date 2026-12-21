@@ -76,12 +76,12 @@ export function MentionTextarea({
       }}
       classNames={{
         control: cn(
-          "relative w-full text-[15px] leading-[1.6] font-sans text-[#242424]",
+          "relative w-full text-[15px] leading-[1.6] font-sans text-[#242424] border-0 transition-colors",
           minHeightClass,
-          !borderless && "rounded-lg border border-[#E6E6E6] bg-white"
+          !borderless && "rounded-lg bg-[#F2F2F2] focus-within:bg-[#F9F9F9]"
         ),
         highlighter: cn(
-          "pointer-events-none whitespace-pre-wrap break-words text-transparent",
+          "pointer-events-none whitespace-pre-wrap break-words text-transparent border-0",
           minHeightClass,
           borderless ? "px-0 py-1" : "px-3.5 py-2.5"
         ),

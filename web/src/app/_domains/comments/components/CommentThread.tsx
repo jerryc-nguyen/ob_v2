@@ -468,8 +468,21 @@ export const CommentThread = observer(function CommentThread({
         </div>
       </div>
 
-      {/* Medium-Style Expandable Composer */}
-      <div className="rounded-xl border border-[#E6E6E6] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all">
+      {/* Medium-Style Borderless Soft-Surface Composer */}
+      <div className="space-y-3">
+        {authStore.isAuthenticated && authStore.currentUser && (
+          <div className="flex items-center gap-2.5">
+            <Avatar
+              src={authStore.currentUser.avatar_url}
+              fallback={authStore.currentUser.name}
+              className="h-8 w-8 text-xs"
+            />
+            <span className="text-sm font-medium text-[#242424]">
+              {authStore.currentUser.name}
+            </span>
+          </div>
+        )}
+
         {!composerOpen ? (
           <button
             type="button"
@@ -477,27 +490,18 @@ export const CommentThread = observer(function CommentThread({
               if (!requireAuth()) return;
               setComposerOpen(true);
             }}
-            className="flex w-full items-center gap-3 text-left text-sm text-[#6B6B6B] cursor-text"
+            className="flex w-full items-center gap-3 rounded-lg bg-[#F2F2F2] px-4 py-3.5 text-left text-sm text-[#6B6B6B] transition-colors hover:bg-[#EAEAEA] cursor-text"
           >
-            <Avatar
-              src={authStore.currentUser?.avatar_url}
-              fallback={authStore.currentUser?.name || "?"}
-              className="h-8 w-8 text-xs"
-            />
+            {!authStore.isAuthenticated && (
+              <Avatar fallback="?" className="h-7 w-7 text-xs" />
+            )}
             <span>Chia sẻ suy nghĩ của bạn...</span>
           </button>
         ) : (
-          <form onSubmit={handleCreateTopComment} className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <Avatar
-                src={authStore.currentUser?.avatar_url}
-                fallback={authStore.currentUser?.name || "U"}
-                className="h-7 w-7 text-[10px]"
-              />
-              <span className="text-xs font-medium text-[#242424]">
-                {authStore.currentUser?.name}
-              </span>
-            </div>
+          <form
+            onSubmit={handleCreateTopComment}
+            className="rounded-lg bg-[#F2F2F2] focus-within:bg-[#F9F9F9] px-4 py-3.5 transition-colors space-y-3"
+          >
             <MentionTextarea
               autoFocus
               value={newComment}
@@ -510,9 +514,9 @@ export const CommentThread = observer(function CommentThread({
               borderless
               onSubmitShortcut={() => handleCreateTopComment()}
             />
-            <div className="flex items-center justify-between border-t border-[#F2F2F2] pt-3">
-              <span className="hidden sm:inline text-[11px] text-[#999999]">
-                Cmd/Ctrl + Enter để gửi
+            <div className="flex items-center justify-between pt-1">
+              <span className="hidden sm:inline text-xs text-[#999999]">
+                Gõ @ để nhắc ai đó · Cmd/Ctrl + Enter
               </span>
               <div className="ml-auto flex items-center gap-2">
                 <Button
@@ -523,10 +527,16 @@ export const CommentThread = observer(function CommentThread({
                     setNewComment("");
                     setComposerOpen(false);
                   }}
+                  className="hover:bg-black/5"
                 >
                   Hủy
                 </Button>
-                <Button type="submit" size="sm" disabled={submitting || !newComment.trim()}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={submitting || !newComment.trim()}
+                  className="disabled:bg-[#B3B3B3] disabled:text-white disabled:opacity-100"
+                >
                   {submitting ? "Đang gửi..." : "Phản hồi"}
                 </Button>
               </div>
