@@ -25,33 +25,39 @@ func TestLoadFromDir_MergesSettingsAndLocalOverrides(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "settings"), 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.yml"), []byte(`
-http_addr: ":8080"
-log_level: "info"
-jwt_ttl: "720h"
-cors_allowed_origins:
-  - "http://localhost:3000"
+server:
+  http_addr: ":8080"
+  cors_allowed_origins:
+    - "http://localhost:3000"
+auth:
+  jwt_ttl: "720h"
 db:
   max_conns: 25
   min_conns: 5
   max_conn_lifetime: "30m"
   max_conn_idle_time: "5m"
-devlog:
-  slow_query_ms: 100
-  redact_keys: ["token"]
-  skip_paths: ["/up"]
+logging:
+  level: "info"
+  devlog:
+    slow_query_ms: 100
+    redact_keys: ["token"]
+    skip_paths: ["/up"]
 `), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings", "development.yml"), []byte(`
-http_addr: ":3001"
-log_level: "debug"
-devlog:
-  log_file: "log/development.log"
-  no_color: false
+server:
+  http_addr: ":3001"
+logging:
+  level: "debug"
+  devlog:
+    log_file: "log/development.log"
+    no_color: false
 `), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.local.yml"), []byte(`
-devlog:
-  slow_query_ms: 250
+logging:
+  devlog:
+    slow_query_ms: 250
 `), 0o644))
 
 	t.Setenv("APP_ENV", "development")
@@ -77,16 +83,19 @@ func TestLoadFromDir_ProductionDefaults(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "settings"), 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.yml"), []byte(`
-http_addr: ":8080"
-log_level: "info"
-devlog:
-  slow_query_ms: 100
+server:
+  http_addr: ":8080"
+logging:
+  level: "info"
+  devlog:
+    slow_query_ms: 100
 `), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings", "production.yml"), []byte(`
-log_level: "info"
-devlog:
-  no_color: true
+logging:
+  level: "info"
+  devlog:
+    no_color: true
 `), 0o644))
 
 	t.Setenv("APP_ENV", "production")

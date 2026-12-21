@@ -39,13 +39,25 @@ type envSecrets struct {
 }
 
 type yamlSettings struct {
-	HTTPAddr       string       `koanf:"http_addr"`
-	LogLevel       string       `koanf:"log_level"`
-	JWTTTL         string       `koanf:"jwt_ttl"`
-	AllowedOrigins []string     `koanf:"cors_allowed_origins"`
-	SwaggerEnabled bool         `koanf:"swagger_enabled"`
-	DB             dbYAML       `koanf:"db"`
-	DevLog         DevLogConfig `koanf:"devlog"`
+	Server  serverYAML  `koanf:"server"`
+	Auth    authYAML    `koanf:"auth"`
+	DB      dbYAML      `koanf:"db"`
+	Logging loggingYAML `koanf:"logging"`
+}
+
+type serverYAML struct {
+	HTTPAddr       string   `koanf:"http_addr"`
+	AllowedOrigins []string `koanf:"cors_allowed_origins"`
+	SwaggerEnabled bool     `koanf:"swagger_enabled"`
+}
+
+type authYAML struct {
+	JWTTTL string `koanf:"jwt_ttl"`
+}
+
+type loggingYAML struct {
+	Level  string       `koanf:"level"`
+	DevLog DevLogConfig `koanf:"devlog"`
 }
 
 type dbYAML struct {
@@ -119,9 +131,9 @@ func LoadFromDir(configDir string) (Config, error) {
 		return Config{}, fmt.Errorf("unmarshal settings: %w", err)
 	}
 
-	jwtTTL, err := parseDurationOrDefault(s.JWTTTL, 720*time.Hour)
+	jwtTTL, err := parseDurationOrDefault(s.Auth.JWTTTL, 720*time.Hour)
 	if err != nil {
-		return Config{}, fmt.Errorf("invalid jwt_ttl: %w", err)
+		return Config{}, fmt.Errorf("invalid auth.jwt_ttl: %w", err)
 	}
 	maxLife, err := parseDurationOrDefault(s.DB.MaxConnLifetime, 30*time.Minute)
 	if err != nil {
@@ -132,11 +144,11 @@ func LoadFromDir(configDir string) (Config, error) {
 		return Config{}, fmt.Errorf("invalid db.max_conn_idle_time: %w", err)
 	}
 
-	httpAddr := s.HTTPAddr
+	httpAddr := s.Server.HTTPAddr
 	if httpAddr == "" {
 		httpAddr = ":8080"
 	}
-	logLevel := strings.ToLower(strings.TrimSpace(s.LogLevel))
+	logLevel := strings.ToLower(strings.TrimSpace(s.Logging.Level))
 	if logLevel == "" {
 		if secrets.AppEnv == "development" || secrets.AppEnv == "test" {
 			logLevel = "debug"
@@ -150,8 +162,8 @@ func LoadFromDir(configDir string) (Config, error) {
 	if s.DB.MinConns <= 0 {
 		s.DB.MinConns = 5
 	}
-	if len(s.AllowedOrigins) == 0 {
-		s.AllowedOrigins = []string{"http://localhost:3000"}
+	if len(s.Server.AllowedOrigins) == 0 {
+		s.Server.AllowedOrigins = []string{"http://localhost:3000"}
 	}
 
 	return Config{
@@ -161,8 +173,8 @@ func LoadFromDir(configDir string) (Config, error) {
 		DatabaseURL:       secrets.DatabaseURL,
 		JWTSecret:         secrets.JWTSecret,
 		JWTTTL:            jwtTTL,
-		AllowedOrigins:    s.AllowedOrigins,
-		SwaggerEnabled:    s.SwaggerEnabled,
+		AllowedOrigins:    s.Server.AllowedOrigins,
+		SwaggerEnabled:    s.Server.SwaggerEnabled,
 		DBMaxConns:        s.DB.MaxConns,
 		DBMinConns:        s.DB.MinConns,
 		DBMaxConnLifetime: maxLife,
@@ -170,7 +182,7 @@ func LoadFromDir(configDir string) (Config, error) {
 		GoogleClientID:    secrets.GoogleClientID,
 		FacebookAppID:     secrets.FacebookAppID,
 		FacebookAppSecret: secrets.FacebookAppSecret,
-		DevLog:            s.DevLog,
+		DevLog:            s.Logging.DevLog,
 	}, nil
 }
 
