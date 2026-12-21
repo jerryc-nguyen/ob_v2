@@ -56,14 +56,15 @@ type CollectionBook struct {
 }
 
 type Comment struct {
-	ID            int64
-	ReviewID      int64
-	UserID        int64
-	ParentID      *int64
-	Comment       string
-	CachedVotesUp int32
-	CreatedAt     pgtype.Timestamptz
-	UpdatedAt     pgtype.Timestamptz
+	ID              int64
+	UserID          int64
+	ParentID        *int64
+	Comment         string
+	CachedVotesUp   int32
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	CommentableType string
+	CommentableID   int64
 }
 
 type OauthAccount struct {
