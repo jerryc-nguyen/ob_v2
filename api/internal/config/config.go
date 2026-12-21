@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -11,6 +12,7 @@ import (
 
 type Config struct {
 	AppEnv         string        `env:"APP_ENV" envDefault:"development"`
+	LogLevel       string        `env:"LOG_LEVEL"`
 	HTTPAddr       string        `env:"HTTP_ADDR" envDefault:":8080"`
 	DatabaseURL    string        `env:"DATABASE_URL,required"`
 	JWTSecret      string        `env:"JWT_SECRET,required"`
@@ -45,6 +47,15 @@ func Load() (Config, error) {
 	}
 	if cfg.GoogleClientID == "" {
 		return Config{}, fmt.Errorf("GOOGLE_CLIENT_ID is required")
+	}
+
+	cfg.LogLevel = strings.ToLower(strings.TrimSpace(cfg.LogLevel))
+	if cfg.LogLevel == "" {
+		if cfg.AppEnv == "development" || cfg.AppEnv == "test" {
+			cfg.LogLevel = "debug"
+		} else {
+			cfg.LogLevel = "info"
+		}
 	}
 	return cfg, nil
 }

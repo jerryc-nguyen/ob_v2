@@ -25,7 +25,7 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	appLog := logger.New(cfg.AppEnv)
+	appLog := logger.New(cfg.AppEnv, cfg.LogLevel)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -33,13 +33,20 @@ func main() {
 		dl     *devlog.Logger
 		tracer pgx.QueryTracer
 	)
-	if cfg.AppEnv == "development" {
+	if cfg.LogLevel == "debug" {
+		logFile := ""
+		noColor := true
+		if cfg.AppEnv == "development" {
+			logFile = "log/development.log"
+			noColor = false
+		}
 		var closeLog func() error
 		dl, closeLog = devlog.New(devlog.Config{
-			LogFilePath:    "log/development.log",
+			LogFilePath:    logFile,
 			SlowQueryLimit: 100 * time.Millisecond,
 			RedactKeys:     []string{"token", "access_token", "id_token", "password", "secret"},
 			SkipPaths:      []string{"/up"},
+			NoColor:        noColor,
 		})
 		defer func() { _ = closeLog() }()
 		tracer = dl.PgxTracer()

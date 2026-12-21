@@ -20,7 +20,7 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	appLog := logger.New(cfg.AppEnv)
+	appLog := logger.New(cfg.AppEnv, cfg.LogLevel)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

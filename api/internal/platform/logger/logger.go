@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"strings"
 )
 
 type ctxKey string
@@ -35,12 +36,29 @@ func (h *contextHandler) WithGroup(name string) slog.Handler {
 	return &contextHandler{Handler: h.Handler.WithGroup(name)}
 }
 
-func New(appEnv string) *slog.Logger {
+func New(appEnv string, levels ...string) *slog.Logger {
+	lvl := slog.LevelInfo
+	if appEnv == "development" || appEnv == "test" {
+		lvl = slog.LevelDebug
+	}
+	if len(levels) > 0 && levels[0] != "" {
+		switch strings.ToLower(strings.TrimSpace(levels[0])) {
+		case "debug":
+			lvl = slog.LevelDebug
+		case "info":
+			lvl = slog.LevelInfo
+		case "warn", "warning":
+			lvl = slog.LevelWarn
+		case "error":
+			lvl = slog.LevelError
+		}
+	}
+
 	var base slog.Handler
 	if appEnv == "development" || appEnv == "test" {
-		base = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})
+		base = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})
 	} else {
-		base = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+		base = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})
 	}
 	return slog.New(&contextHandler{Handler: base})
 }
