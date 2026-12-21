@@ -12,9 +12,47 @@ import { authStore, LoginModal } from "@domain/auth";
 import { SearchBar } from "@domain/search";
 import { cn } from "@common/utils/cn";
 
+function NavLinks() {
+  const pathname = usePathname();
+  return (
+    <nav className="hidden md:flex items-center gap-6 text-sm text-[#6B6B6B]">
+      <Link
+        href="/"
+        className={cn(
+          "transition-colors hover:text-[#242424]",
+          pathname === "/" && "text-[#242424] font-medium"
+        )}
+      >
+        Khám phá
+      </Link>
+      <Link
+        href="/feeds"
+        className={cn(
+          "transition-colors hover:text-[#242424]",
+          pathname === "/feeds" && "text-[#242424] font-medium"
+        )}
+      >
+        Bảng tin
+      </Link>
+    </nav>
+  );
+}
+
+function NavLinksFallback() {
+  return (
+    <nav className="hidden md:flex items-center gap-6 text-sm text-[#6B6B6B]">
+      <Link href="/" className="transition-colors hover:text-[#242424]">
+        Khám phá
+      </Link>
+      <Link href="/feeds" className="transition-colors hover:text-[#242424]">
+        Bảng tin
+      </Link>
+    </nav>
+  );
+}
+
 export const Navbar = observer(function Navbar() {
   const rootStore = useRootStore();
-  const pathname = usePathname();
 
   React.useEffect(() => {
     authStore.hydrate();
@@ -37,26 +75,9 @@ export const Navbar = observer(function Navbar() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-5 shrink-0">
-            <nav className="hidden md:flex items-center gap-6 text-sm text-[#6B6B6B]">
-              <Link
-                href="/"
-                className={cn(
-                  "transition-colors hover:text-[#242424]",
-                  pathname === "/" && "text-[#242424] font-medium"
-                )}
-              >
-                Khám phá
-              </Link>
-              <Link
-                href="/feeds"
-                className={cn(
-                  "transition-colors hover:text-[#242424]",
-                  pathname === "/feeds" && "text-[#242424] font-medium"
-                )}
-              >
-                Bảng tin
-              </Link>
-            </nav>
+            <React.Suspense fallback={<NavLinksFallback />}>
+              <NavLinks />
+            </React.Suspense>
 
             {authStore.isAuthenticated && authStore.currentUser ? (
               <div className="flex items-center gap-2 sm:gap-3">
