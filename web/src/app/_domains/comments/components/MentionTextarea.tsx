@@ -91,11 +91,11 @@ export function MentionTextarea({
           borderless ? "px-0 py-1" : "px-3.5 py-2.5"
         ),
         suggestions:
-          "z-50 mt-1.5 min-w-[240px] max-w-[320px] overflow-hidden rounded-xl border border-[#E6E6E6] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)]",
-        suggestionsList: "max-h-60 overflow-y-auto p-1.5",
+          "z-50 mt-2 w-[300px] sm:w-[340px] overflow-hidden rounded-xl border border-black/[0.06] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)]",
+        suggestionsList: "max-h-72 list-none overflow-y-auto bg-white p-1.5 m-0 space-y-0.5",
         suggestionItem:
-          "rounded-lg px-2.5 py-2 text-sm text-[#242424] transition-colors cursor-pointer",
-        suggestionItemFocused: "bg-[#F7F4ED]",
+          "list-none rounded-lg px-2.5 py-2 transition-colors hover:bg-[#F2F2F2] cursor-pointer",
+        suggestionItemFocused: "bg-[#F2F2F2]",
       }}
     >
       <Mention<MentionExtra>
@@ -108,20 +108,22 @@ export function MentionTextarea({
         renderSuggestion={(entry, _search, highlightedDisplay, _index, focused) => (
           <div
             className={cn(
-              "flex items-center gap-2.5",
-              focused ? "text-[#242424]" : "text-[#242424]/90"
+              "flex items-center gap-3",
+              focused ? "text-[#050505]" : "text-[#050505]/95"
             )}
           >
             <Avatar
               src={entry.avatar_url}
               fallback={entry.display || String(entry.id)}
-              className="h-7 w-7 text-[10px]"
+              className="h-10 w-10 shrink-0 text-sm ring-1 ring-black/10"
             />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-[#242424]">
+            <div className="min-w-0 flex-1 leading-snug">
+              <p className="truncate text-[15px] font-semibold text-[#050505]">
                 {highlightedDisplay}
               </p>
-              <p className="truncate text-xs text-[#6B6B6B]">@{entry.slug || entry.id}</p>
+              <p className="truncate text-[13px] text-[#65676B]">
+                Độc giả · @{entry.slug || entry.id}
+              </p>
             </div>
           </div>
         )}
