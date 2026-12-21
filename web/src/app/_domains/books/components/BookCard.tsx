@@ -18,7 +18,7 @@ export function BookCard({
   if (variant === "compact") {
     return (
       <Link href={href} className="group flex items-start gap-4 py-1.5">
-        <div className="w-16 shrink-0 shadow-xs rounded-sm overflow-hidden transition-opacity group-hover:opacity-90">
+        <div className="w-20 shrink-0 shadow-xs rounded-sm overflow-hidden transition-opacity group-hover:opacity-90">
           <BookCoverImage src={book.cover_image_url} title={book.name} />
         </div>
         <div className="min-w-0 flex-1 space-y-1 pt-0.5">

@@ -167,7 +167,7 @@ export const HomePage = observer(function HomePage() {
                 <div className="space-y-4 pt-1">
                   {Array.from({ length: 4 }).map((_, idx) => (
                     <div key={idx} className="flex gap-4">
-                      <Skeleton className="h-24 w-16 shrink-0 rounded-sm" />
+                      <Skeleton className="h-[120px] w-20 shrink-0 rounded-sm" />
                       <div className="flex-1 space-y-2 pt-1">
                         <Skeleton className="h-4 w-5/6" />
                         <Skeleton className="h-3 w-1/2" />
