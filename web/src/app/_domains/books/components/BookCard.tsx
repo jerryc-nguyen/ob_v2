@@ -17,20 +17,20 @@ export function BookCard({
 
   if (variant === "compact") {
     return (
-      <Link href={href} className="group flex items-start gap-3 py-1">
-        <div className="w-11 shrink-0">
+      <Link href={href} className="group flex items-start gap-4 py-1.5">
+        <div className="w-16 shrink-0 shadow-xs rounded-sm overflow-hidden transition-opacity group-hover:opacity-90">
           <BookCoverImage src={book.cover_image_url} title={book.name} />
         </div>
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h3 className="line-clamp-2 font-serif text-sm font-bold leading-snug text-[#242424] group-hover:underline decoration-[#242424]/40 underline-offset-2">
+        <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+          <h3 className="line-clamp-2 font-serif text-[15px] font-bold leading-snug text-[#242424] group-hover:underline decoration-[#242424]/40 underline-offset-2">
             {book.name}
           </h3>
           {book.author && (
             <p className="line-clamp-1 text-xs text-[#6B6B6B]">{book.author}</p>
           )}
-          <div className="flex items-center gap-2 pt-0.5 text-[11px] text-[#6B6B6B]">
-            <span className="inline-flex items-center gap-0.5">
-              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+          <div className="flex items-center gap-2 pt-1 text-xs text-[#6B6B6B]">
+            <span className="inline-flex items-center gap-1 font-medium text-[#242424]">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
               {rating}
             </span>
             <span>·</span>
