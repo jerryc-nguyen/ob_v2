@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 
 	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/books/handler"
@@ -16,11 +17,12 @@ import (
 )
 
 type Deps struct {
-	Pool       *pgxpool.Pool
-	TxManager  db.TxManager
-	UserReader contracts.UserReader
-	Sanitizer  *sanitizer.Sanitizer
-	Logger     *slog.Logger
+	Pool        *pgxpool.Pool
+	TxManager   db.TxManager
+	RiverClient *river.Client[pgx.Tx]
+	UserReader  contracts.UserReader
+	Sanitizer   *sanitizer.Sanitizer
+	Logger      *slog.Logger
 }
 
 type Module struct {
@@ -35,6 +37,7 @@ func New(deps Deps) *Module {
 		return queries.WithTx(tx)
 	}
 	svc := service.New(queries, withTx, deps.TxManager, deps.UserReader)
+	svc.SetRiverClient(deps.RiverClient)
 
 	return &Module{
 		bookHandler:   handler.NewBookHandler(svc, deps.Sanitizer, deps.Logger),

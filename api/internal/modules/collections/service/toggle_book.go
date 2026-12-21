@@ -69,7 +69,7 @@ func (s *Service) ToggleBook(ctx context.Context, slug string, bookID int64) (To
 			return err
 		}
 		res.BooksCount = synced.BooksCount
-		return nil
+		return s.enqueueSearchUpsert(ctx, tx, synced)
 	})
 	if err != nil {
 		return ToggleBookResult{}, apperr.Internal("Không thể cập nhật bộ sưu tập", err)

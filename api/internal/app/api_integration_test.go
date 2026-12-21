@@ -34,7 +34,7 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 
-	_, err = pool.Exec(ctx, "TRUNCATE TABLE river_job, votes, comments, reviews, collection_books, collections, user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
+	_, err = pool.Exec(ctx, "TRUNCATE TABLE search_documents, river_job, votes, comments, reviews, collection_books, collections, user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
 	require.NoError(t, err)
 
 	cfg := config.Config{
@@ -141,4 +141,34 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	require.Equal(t, http.StatusCreated, wRev.Code)
 
 	rivertest.RequireInserted(ctx, t, riverpgxv5.New(pool), &contracts.ReviewRatingChangedArgs{BookID: 1}, nil)
+	rivertest.RequireManyInserted(ctx, t, riverpgxv5.New(pool), []rivertest.ExpectedJob{
+		{
+			Args: &contracts.SearchDocUpsertArgs{
+				EntityType:      "book",
+				EntityID:        1,
+				Slug:            bookResp.Data.ProductKey,
+				Title:           "Go In Action",
+				Subtitle:        "William Kennedy",
+				PopularityScore: 0,
+			},
+		},
+		{
+			Args: &contracts.SearchDocUpsertArgs{
+				EntityType:      "collection",
+				EntityID:        1,
+				Slug:            colResp.Data.Slug,
+				Title:           "Go Shelf",
+				PopularityScore: 1,
+			},
+		},
+	})
+
+	// GET /api/v1/search/books & /autocomplete
+	wSearch := httptest.NewRecorder()
+	router.ServeHTTP(wSearch, httptest.NewRequest(http.MethodGet, "/api/v1/search/books?q=go", nil))
+	require.Equal(t, http.StatusOK, wSearch.Code)
+
+	wAC := httptest.NewRecorder()
+	router.ServeHTTP(wAC, httptest.NewRequest(http.MethodGet, "/api/v1/search/autocomplete?q=go", nil))
+	require.Equal(t, http.StatusOK, wAC.Code)
 }

@@ -95,6 +95,22 @@ type Review struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+type SearchDocument struct {
+	ID              int64
+	EntityType      string
+	EntityID        int64
+	Slug            string
+	Title           string
+	Subtitle        string
+	Body            string
+	SearchText      string
+	Tsv             interface{}
+	PopularityScore int32
+	Metadata        []byte
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
 type User struct {
 	ID                  int64
 	Email               string

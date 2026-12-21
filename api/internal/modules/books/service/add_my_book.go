@@ -158,6 +158,10 @@ func (s *Service) createNewBook(ctx context.Context, userID int64, input AddMyBo
 			return err
 		}
 
+		if err := s.enqueueSearchUpsert(ctx, tx, b); err != nil {
+			return err
+		}
+
 		out = BookItem{
 			ID:            ub.ID,
 			BookID:        b.ID,

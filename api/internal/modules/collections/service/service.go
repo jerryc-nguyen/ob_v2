@@ -1,7 +1,10 @@
 package service
 
 import (
+	"context"
+
 	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 
 	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/collections/store/gen"
@@ -21,6 +24,7 @@ type Service struct {
 	txMgr         db.TxManager
 	userReader    contracts.UserReader
 	bookReader    contracts.BookReader
+	riverClient   *river.Client[pgx.Tx]
 }
 
 func New(
@@ -37,4 +41,23 @@ func New(
 		userReader:    userReader,
 		bookReader:    bookReader,
 	}
+}
+
+func (s *Service) SetRiverClient(client *river.Client[pgx.Tx]) {
+	s.riverClient = client
+}
+
+func (s *Service) enqueueSearchUpsert(ctx context.Context, tx pgx.Tx, c gen.Collection) error {
+	if s.riverClient == nil || tx == nil || c.IsDefault {
+		return nil
+	}
+	_, err := s.riverClient.InsertTx(ctx, tx, contracts.SearchDocUpsertArgs{
+		EntityType:      "collection",
+		EntityID:        c.ID,
+		Slug:            c.Slug,
+		Title:           c.Name,
+		Body:            c.Description,
+		PopularityScore: c.BooksCount,
+	}, &river.InsertOpts{Queue: contracts.QueueSearchIndex})
+	return err
 }
