@@ -4,11 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReviewCard } from "../components/ReviewCard";
 import type { ReviewItem } from "../types";
 
+const longParagraph =
+  "Rất nhiều bài học sâu sắc về tư duy thiết kế phần mềm, cách đặt tên biến rõ ràng, tách hàm nhỏ gọn và giữ cho mã nguồn dễ bảo trì qua nhiều năm phát triển sản phẩm thực tế cùng đội ngũ kỹ sư.";
+
 const sampleReview: ReviewItem = {
   id: 42,
   title: "Một cuốn sách đáng đọc lại nhiều lần",
-  content: "<p>Rất nhiều bài học sâu sắc về tư duy thiết kế phần mềm.</p>",
-  safe_content_html: "<p>Rất nhiều bài học sâu sắc về tư duy thiết kế phần mềm.</p>",
+  content: `<p>${longParagraph}</p>`,
+  safe_content_html: `<p>${longParagraph}</p>`,
   vote_star: 5,
   product_key: "clean-code",
   product_id: 1,
@@ -58,5 +61,24 @@ describe("ReviewCard (Medium Story Row)", () => {
     expect(screen.queryByText("Đồng ý với bạn!")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /1 bình luận/i }));
     expect(screen.getByText("Đồng ý với bạn!")).toBeInTheDocument();
+  });
+
+  it("renders compact Medium blog row with reading time and expands/collapses long content", () => {
+    const qc = new QueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <ReviewCard review={sampleReview} variant="compact" />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByText("1 phút đọc")).toBeInTheDocument();
+    const readMoreBtn = screen.getByRole("button", { name: "Đọc tiếp" });
+    expect(readMoreBtn).toBeInTheDocument();
+
+    fireEvent.click(readMoreBtn);
+    expect(screen.getByRole("button", { name: "Thu gọn" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Thu gọn" }));
+    expect(screen.getByRole("button", { name: "Đọc tiếp" })).toBeInTheDocument();
   });
 });

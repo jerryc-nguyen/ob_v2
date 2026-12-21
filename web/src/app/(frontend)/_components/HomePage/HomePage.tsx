@@ -131,7 +131,7 @@ export const HomePage = observer(function HomePage() {
               ) : (
                 <div>
                   {reviews.map((review) => (
-                    <ReviewCard key={review.id} review={review} />
+                    <ReviewCard key={review.id} review={review} variant="compact" />
                   ))}
                   <div className="pt-6">
                     <Link
