@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Lora } from "next/font/google";
 import { StoreProvider } from "@common/stores/StoreProvider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const lora = Lora({
+  variable: "--font-lora",
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "OBook v2 — Mạng xã hội chia sẻ & review sách",
-  description: "Khám phá sách hay, lưu thư viện cá nhân, viết review và chia sẻ bộ sưu tập sách.",
+  title: "OBook — Nơi những trang sách hóa thành câu chuyện",
+  description:
+    "Khám phá sách hay, lưu thư viện cá nhân, đọc và viết review sách chuyên sâu theo phong cách biên tập tinh gọn.",
 };
 
 export default function RootLayout({
@@ -24,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 text-slate-900 flex flex-col">
+    <html lang="vi" className={`${inter.variable} ${lora.variable} h-full antialiased`}>
+      <body className="min-h-full bg-white text-[#242424] font-sans flex flex-col selection:bg-[#F7F4ED] selection:text-[#242424]">
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

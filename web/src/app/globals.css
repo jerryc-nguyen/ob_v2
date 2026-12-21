@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --surface-paper: #f7f4ed;
+  --surface-base: #ffffff;
+  --surface-subtle: #f9f9f9;
+  --surface-pill: #f2f2f2;
+
+  --ink-primary: #242424;
+  --ink-secondary: #6b6b6b;
+  --ink-muted: #999999;
+
+  --border-hairline: #f2f2f2;
+  --border-subtle: #e6e6e6;
+  --border-strong: #242424;
+
+  --accent-green: #1a8917;
+  --accent-green-hover: #156d12;
+  --accent-dark: #191919;
+  --accent-dark-hover: #000000;
+
+  --background: var(--surface-base);
+  --foreground: var(--ink-primary);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-paper: var(--surface-paper);
+  --color-subtle: var(--surface-subtle);
+  --color-pill: var(--surface-pill);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--border-hairline);
+  --color-accent-green: var(--accent-green);
+  --color-accent-green-hover: var(--accent-green-hover);
+  --color-accent-dark: var(--accent-dark);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-lora), Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Editorial prose formatting for long-form reviews */
+.editorial-prose p + p {
+  margin-top: 0.9em;
+}
+
+.editorial-prose blockquote {
+  border-left: 3px solid var(--ink-primary);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: var(--ink-secondary);
+}
+
+.editorial-prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-subtle);
+}
+
+.editorial-prose a:hover {
+  text-decoration-color: var(--ink-primary);
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+  padding-left: 1.25rem;
+  margin: 0.75rem 0;
+}
+
+.editorial-prose ul {
+  list-style-type: disc;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
 }

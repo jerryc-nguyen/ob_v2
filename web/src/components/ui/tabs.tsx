@@ -1,41 +1,62 @@
 "use client";
 
 import * as React from "react";
+import { Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "@common/utils/cn";
 
-interface TabsProps {
-  value: string;
-  onValueChange: (val: string) => void;
-  children: React.ReactNode;
-  className?: string;
-}
-
-export function Tabs({ className, children }: TabsProps) {
-  return <div className={cn("w-full", className)}>{children}</div>;
-}
-
-export function TabsList({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function Tabs({
+  className,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return (
-    <div
-      className={cn("inline-flex h-10 items-center justify-center rounded-lg bg-slate-100 p-1 text-slate-600", className)}
+    <TabsPrimitive.Root
+      data-slot="tabs"
+      className={cn("w-full", className)}
+      {...props}
+    />
+  );
+}
+
+export function TabsList({
+  className,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List>) {
+  return (
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      className={cn(
+        "flex w-full items-center gap-6 border-b border-[#F2F2F2] text-[#6B6B6B]",
+        className
+      )}
       {...props}
     />
   );
 }
 
 export function TabsTrigger({
-  active,
   className,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
+}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
-    <button
-      type="button"
+    <TabsPrimitive.Trigger
+      data-slot="tabs-trigger"
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all cursor-pointer",
-        active ? "bg-white text-slate-900 shadow-xs" : "hover:text-slate-900",
+        "relative inline-flex items-center justify-center whitespace-nowrap pb-3 pt-1 text-sm font-normal text-[#6B6B6B] transition-colors cursor-pointer hover:text-[#242424] focus-visible:outline-none data-[state=active]:font-medium data-[state=active]:text-[#242424] after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-[1.5px] after:bg-transparent data-[state=active]:after:bg-[#242424]",
         className
       )}
+      {...props}
+    />
+  );
+}
+
+export function TabsContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+  return (
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn("focus-visible:outline-none", className)}
       {...props}
     />
   );
