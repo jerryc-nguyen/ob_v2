@@ -122,7 +122,7 @@ export const ProfilePage = observer(function ProfilePage({ slug }: { slug: strin
               ) : (
                 <div>
                   {reviews.map((review) => (
-                    <ReviewCard key={review.id} review={review} />
+                    <ReviewCard key={review.id} review={review} variant="compact" />
                   ))}
                 </div>
               ))}

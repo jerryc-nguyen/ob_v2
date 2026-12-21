@@ -31,9 +31,11 @@ function estimateReadingMinutes(text: string): number {
 export function ReviewCard({
   review,
   variant = "full",
+  hideBookMeta = false,
 }: {
   review: ReviewItem;
   variant?: "compact" | "full";
+  hideBookMeta?: boolean;
 }) {
   const [showComments, setShowComments] = React.useState(false);
 
@@ -94,7 +96,7 @@ export function ReviewCard({
               <span>·</span>
               <span>{readingMinutes} phút đọc</span>
 
-              {review.book && review.title && (
+              {!hideBookMeta && review.book && review.title && (
                 <>
                   <span>·</span>
                   <Link
@@ -131,7 +133,7 @@ export function ReviewCard({
           </div>
 
           {/* Right Medium Blog 16:10 Thumbnail Frame */}
-          {review.book && (
+          {!hideBookMeta && review.book && (
             <Link
               href={reviewHref}
               className="hidden sm:flex w-32 md:w-40 aspect-[16/10] shrink-0 items-center justify-center rounded-sm border border-[#F2F2F2] bg-[#F7F4ED] p-2 transition-opacity hover:opacity-90"

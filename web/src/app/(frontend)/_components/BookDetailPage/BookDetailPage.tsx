@@ -168,7 +168,7 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
         ) : (
           <div>
             {reviewItems.map((review) => (
-              <ReviewCard key={review.id} review={review} />
+              <ReviewCard key={review.id} review={review} variant="compact" hideBookMeta />
             ))}
           </div>
         )}
