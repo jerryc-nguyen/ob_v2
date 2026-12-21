@@ -30,6 +30,10 @@ const sampleReview: ReviewItem = {
     {
       id: 100,
       comment: "Đồng ý với bạn!",
+      commentable_type: "Post",
+      commentable_id: 42,
+      parent_id: null,
+      cached_votes_up: 0,
       created_at: "2026-12-20T01:00:00.000Z",
       user: { id: 2, name: "Lan Chi", slug: "lan-chi", avatar_url: null },
     },
