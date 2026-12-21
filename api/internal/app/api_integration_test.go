@@ -31,7 +31,7 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 
-	_, err = pool.Exec(ctx, "TRUNCATE TABLE oauth_accounts, users RESTART IDENTITY CASCADE")
+	_, err = pool.Exec(ctx, "TRUNCATE TABLE user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
 	require.NoError(t, err)
 
 	cfg := config.Config{
@@ -83,4 +83,27 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	reqProf.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
 	router.ServeHTTP(wProf, reqProf)
 	require.Equal(t, http.StatusOK, wProf.Code)
+
+	// POST /api/v1/my_books -> GET /api/v1/books/:slug -> DELETE /api/v1/my_books/:id
+	wCreate := httptest.NewRecorder()
+	reqCreate := httptest.NewRequest(http.MethodPost, "/api/v1/my_books", bytes.NewBufferString(`{"name":"Go In Action","author":"William Kennedy"}`))
+	reqCreate.Header.Set("Content-Type", "application/json")
+	reqCreate.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
+	router.ServeHTTP(wCreate, reqCreate)
+	require.Equal(t, http.StatusCreated, wCreate.Code)
+
+	var bookResp struct {
+		Status bool `json:"status"`
+		Data   struct {
+			ID         int64  `json:"id"`
+			ProductKey string `json:"product_key"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wCreate.Body.Bytes(), &bookResp))
+	require.True(t, bookResp.Status)
+	require.Positive(t, bookResp.Data.ID)
+
+	wDetail := httptest.NewRecorder()
+	router.ServeHTTP(wDetail, httptest.NewRequest(http.MethodGet, "/api/v1/books/"+bookResp.Data.ProductKey, nil))
+	require.Equal(t, http.StatusOK, wDetail.Code)
 }

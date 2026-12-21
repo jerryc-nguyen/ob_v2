@@ -1,6 +1,9 @@
 package contracts
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type Actor struct {
 	UserID int64
@@ -23,10 +26,16 @@ type TokenVerifier interface {
 }
 
 type UserSummary struct {
-	ID        int64
-	Name      string
-	Slug      string
-	AvatarURL string
+	ID                  int64
+	Name                string
+	Slug                string
+	AvatarURL           string
+	Email               string
+	About               string
+	City                string
+	Role                string
+	AvailableBooksCount int32
+	CreatedAt           time.Time
 }
 
 type UserReader interface {

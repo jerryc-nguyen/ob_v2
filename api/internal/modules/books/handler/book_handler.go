@@ -1,0 +1,78 @@
+package handler
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/gin-gonic/gin"
+
+	"ob_v2/api/internal/modules/books/service"
+	"ob_v2/api/internal/platform/apperr"
+	"ob_v2/api/internal/platform/httpkit"
+	"ob_v2/api/internal/platform/sanitizer"
+)
+
+type BookService interface {
+	ListBooks(ctx context.Context, filter string, p httpkit.Pagination) ([]service.BookItem, httpkit.PaginationMeta, error)
+	GetBookDetail(ctx context.Context, slugOrKey string) (service.BookItem, error)
+	ListUserBooks(ctx context.Context, userSlug string, p httpkit.Pagination) (service.UserBooksResult, error)
+}
+
+type BookHandler struct {
+	svc BookService
+	san *sanitizer.Sanitizer
+	log *slog.Logger
+}
+
+func NewBookHandler(svc BookService, san *sanitizer.Sanitizer, log *slog.Logger) *BookHandler {
+	return &BookHandler{svc: svc, san: san, log: log}
+}
+
+func (h *BookHandler) List(c *gin.Context) {
+	var q ListBooksQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		httpkit.Error(c, h.log, apperr.Validation("Bộ lọc không hợp lệ", err))
+		return
+	}
+
+	p := httpkit.ParsePagination(c)
+	items, meta, err := h.svc.ListBooks(c.Request.Context(), q.Filter, p)
+	if err != nil {
+		httpkit.Error(c, h.log, err)
+		return
+	}
+
+	httpkit.OK(c, httpkit.PaginatedData[BookDTO]{
+		Items: toBookDTOs(items, h.san),
+		Meta:  meta,
+	}, "OK")
+}
+
+func (h *BookHandler) Detail(c *gin.Context) {
+	item, err := h.svc.GetBookDetail(c.Request.Context(), c.Param("slug"))
+	if err != nil {
+		httpkit.Error(c, h.log, err)
+		return
+	}
+
+	httpkit.OK(c, BookDetailDTO{
+		BookDTO:      toBookDTO(item, h.san),
+		ReviewsCount: 0,
+		Collections:  []CollectionSummaryDTO{},
+	}, "OK")
+}
+
+func (h *BookHandler) UserBooks(c *gin.Context) {
+	p := httpkit.ParsePagination(c)
+	res, err := h.svc.ListUserBooks(c.Request.Context(), c.Param("slug"), p)
+	if err != nil {
+		httpkit.Error(c, h.log, err)
+		return
+	}
+
+	httpkit.OK(c, UserBooksDTO{
+		User:  toUserProfileDTO(res.User),
+		Items: toBookDTOs(res.Items, h.san),
+		Meta:  res.Meta,
+	}, "OK")
+}

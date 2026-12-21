@@ -60,9 +60,15 @@ func (r *PublicUserReader) GetBySlug(ctx context.Context, slug string) (contract
 
 func toUserSummary(u gen.User) contracts.UserSummary {
 	return contracts.UserSummary{
-		ID:        u.ID,
-		Name:      u.Name,
-		Slug:      u.Slug,
-		AvatarURL: u.AvatarUrl,
+		ID:                  u.ID,
+		Name:                u.Name,
+		Slug:                u.Slug,
+		AvatarURL:           u.AvatarUrl,
+		Email:               u.Email,
+		About:               u.About,
+		City:                u.City,
+		Role:                u.Role,
+		AvailableBooksCount: u.AvailableBooksCount,
+		CreatedAt:           u.CreatedAt.Time,
 	}
 }

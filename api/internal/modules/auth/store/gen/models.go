@@ -8,6 +8,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Book struct {
+	ID            int64
+	Slug          string
+	ProductKey    string
+	Name          string
+	Author        string
+	Isbn13        *int64
+	Description   string
+	CoverImageUrl string
+	RatingAverage float64
+	RatingCount   int32
+	OwnersCount   int32
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type BookAttachment struct {
+	ID        int64
+	BookID    int64
+	FileUrl   string
+	Nth       int32
+	CreatedAt pgtype.Timestamptz
+}
+
 type OauthAccount struct {
 	ID          int64
 	UserID      int64
@@ -34,4 +58,16 @@ type User struct {
 	LastSignInAt        pgtype.Timestamptz
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+}
+
+type UserBook struct {
+	ID                int64
+	UserID            int64
+	BookID            int64
+	CustomName        *string
+	CustomAuthor      *string
+	CustomDescription *string
+	DeletedAt         pgtype.Timestamptz
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
 }

@@ -11,9 +11,11 @@ import (
 
 	"ob_v2/api/internal/config"
 	"ob_v2/api/internal/modules/auth"
+	"ob_v2/api/internal/modules/books"
 	"ob_v2/api/internal/platform/db"
 	"ob_v2/api/internal/platform/middleware"
 	"ob_v2/api/internal/platform/queue"
+	"ob_v2/api/internal/platform/sanitizer"
 )
 
 func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.Engine, error) {
@@ -26,6 +28,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 	}
 
 	txMgr := db.NewTxManager(pool)
+	san := sanitizer.New()
 	authMod := auth.New(auth.Deps{
 		Pool:      pool,
 		TxManager: txMgr,
@@ -33,6 +36,13 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 		JWTTTL:    cfg.JWTTTL,
 		AppEnv:    cfg.AppEnv,
 		Logger:    log,
+	})
+	booksMod := books.New(books.Deps{
+		Pool:       pool,
+		TxManager:  txMgr,
+		UserReader: authMod.PublicReader(),
+		Sanitizer:  san,
+		Logger:     log,
 	})
 
 	r := gin.New()
@@ -58,6 +68,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 
 	v1 := r.Group("/api/v1")
 	authMod.RegisterRoutes(v1)
+	booksMod.RegisterRoutes(v1, authMod.TokenVerifier())
 
 	return r, nil
 }
