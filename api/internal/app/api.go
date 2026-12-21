@@ -1,0 +1,75 @@
+package app
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ob_v2/api/internal/config"
+	"ob_v2/api/internal/modules/auth"
+	"ob_v2/api/internal/platform/db"
+	"ob_v2/api/internal/platform/middleware"
+	"ob_v2/api/internal/platform/queue"
+)
+
+func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.Engine, error) {
+	if _, err := queue.NewInsertOnlyClient(pool); err != nil {
+		return nil, err
+	}
+
+	if cfg.AppEnv == "production" || cfg.AppEnv == "staging" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	txMgr := db.NewTxManager(pool)
+	authMod := auth.New(auth.Deps{
+		Pool:      pool,
+		TxManager: txMgr,
+		JWTSecret: cfg.JWTSecret,
+		JWTTTL:    cfg.JWTTTL,
+		AppEnv:    cfg.AppEnv,
+		Logger:    log,
+	})
+
+	r := gin.New()
+	r.Use(
+		middleware.RequestID(),
+		middleware.Recovery(log),
+		middleware.SlogLogger(log),
+		middleware.CORS(cfg.AllowedOrigins),
+	)
+
+	r.GET("/up", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+	r.GET("/readyz", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if err := pool.Ping(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unavailable"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	})
+
+	v1 := r.Group("/api/v1")
+	authMod.RegisterRoutes(v1)
+
+	return r, nil
+}
+
+func NewHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+}
