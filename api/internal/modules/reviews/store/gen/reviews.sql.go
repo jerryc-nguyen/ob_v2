@@ -279,14 +279,14 @@ func (q *Queries) SoftDeleteReview(ctx context.Context, id int64) (Review, error
 const syncReviewCommentsCount = `-- name: SyncReviewCommentsCount :exec
 UPDATE reviews
 SET comments_count = (
-        SELECT COUNT(*) FROM comments WHERE review_id = $1
+        SELECT COUNT(*) FROM comments WHERE commentable_type = 'Post' AND commentable_id = $1
     ),
     updated_at = now()
 WHERE id = $1
 `
 
-func (q *Queries) SyncReviewCommentsCount(ctx context.Context, reviewID int64) error {
-	_, err := q.db.Exec(ctx, syncReviewCommentsCount, reviewID)
+func (q *Queries) SyncReviewCommentsCount(ctx context.Context, commentableID int64) error {
+	_, err := q.db.Exec(ctx, syncReviewCommentsCount, commentableID)
 	return err
 }
 

@@ -61,7 +61,7 @@ RETURNING *;
 -- name: SyncReviewCommentsCount :exec
 UPDATE reviews
 SET comments_count = (
-        SELECT COUNT(*) FROM comments WHERE review_id = $1
+        SELECT COUNT(*) FROM comments WHERE commentable_type = 'Post' AND commentable_id = $1
     ),
     updated_at = now()
 WHERE id = $1;

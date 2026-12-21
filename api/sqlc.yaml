@@ -54,6 +54,19 @@ sql:
 
   - engine: "postgresql"
     schema: "migrations"
+    queries: "internal/modules/comments/store/queries"
+    gen:
+      go:
+        package: "gen"
+        out: "internal/modules/comments/store/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_empty_slices: true
+        emit_json_tags: false
+        emit_pointers_for_null_types: true
+
+  - engine: "postgresql"
+    schema: "migrations"
     queries: "internal/modules/search/store/queries"
     gen:
       go:

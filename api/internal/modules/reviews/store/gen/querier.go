@@ -11,10 +11,8 @@ import (
 type Querier interface {
 	CountReviews(ctx context.Context, arg CountReviewsParams) (int64, error)
 	CountVotesByTarget(ctx context.Context, arg CountVotesByTargetParams) (int32, error)
-	CreateComment(ctx context.Context, arg CreateCommentParams) (Comment, error)
 	CreateReview(ctx context.Context, arg CreateReviewParams) (Review, error)
 	CreateVote(ctx context.Context, arg CreateVoteParams) (Vote, error)
-	DeleteCommentByID(ctx context.Context, id int64) error
 	DeleteVoteByID(ctx context.Context, id int64) error
 	GetActiveReviewByID(ctx context.Context, id int64) (Review, error)
 	GetBookRatingStats(ctx context.Context, bookID int64) (GetBookRatingStatsRow, error)
@@ -24,7 +22,7 @@ type Querier interface {
 	ListReviewsLatest(ctx context.Context, arg ListReviewsLatestParams) ([]Review, error)
 	ListReviewsMostFavorited(ctx context.Context, arg ListReviewsMostFavoritedParams) ([]Review, error)
 	SoftDeleteReview(ctx context.Context, id int64) (Review, error)
-	SyncReviewCommentsCount(ctx context.Context, reviewID int64) error
+	SyncReviewCommentsCount(ctx context.Context, commentableID int64) error
 	UpdateCommentCachedVotesUp(ctx context.Context, arg UpdateCommentCachedVotesUpParams) error
 	UpdateReview(ctx context.Context, arg UpdateReviewParams) (Review, error)
 	UpdateReviewCachedVotesUp(ctx context.Context, arg UpdateReviewCachedVotesUpParams) error

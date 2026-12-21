@@ -9,57 +9,8 @@ import (
 	"context"
 )
 
-const createComment = `-- name: CreateComment :one
-INSERT INTO comments (
-    review_id,
-    user_id,
-    parent_id,
-    comment
-) VALUES (
-    $1, $2, $3, $4
-)
-RETURNING id, review_id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at
-`
-
-type CreateCommentParams struct {
-	ReviewID int64
-	UserID   int64
-	ParentID *int64
-	Comment  string
-}
-
-func (q *Queries) CreateComment(ctx context.Context, arg CreateCommentParams) (Comment, error) {
-	row := q.db.QueryRow(ctx, createComment,
-		arg.ReviewID,
-		arg.UserID,
-		arg.ParentID,
-		arg.Comment,
-	)
-	var i Comment
-	err := row.Scan(
-		&i.ID,
-		&i.ReviewID,
-		&i.UserID,
-		&i.ParentID,
-		&i.Comment,
-		&i.CachedVotesUp,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const deleteCommentByID = `-- name: DeleteCommentByID :exec
-DELETE FROM comments WHERE id = $1
-`
-
-func (q *Queries) DeleteCommentByID(ctx context.Context, id int64) error {
-	_, err := q.db.Exec(ctx, deleteCommentByID, id)
-	return err
-}
-
 const getCommentByID = `-- name: GetCommentByID :one
-SELECT id, review_id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at FROM comments WHERE id = $1 LIMIT 1
+SELECT id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at, commentable_type, commentable_id FROM comments WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) GetCommentByID(ctx context.Context, id int64) (Comment, error) {
@@ -67,20 +18,22 @@ func (q *Queries) GetCommentByID(ctx context.Context, id int64) (Comment, error)
 	var i Comment
 	err := row.Scan(
 		&i.ID,
-		&i.ReviewID,
 		&i.UserID,
 		&i.ParentID,
 		&i.Comment,
 		&i.CachedVotesUp,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CommentableType,
+		&i.CommentableID,
 	)
 	return i, err
 }
 
 const listCommentsByReviewIDs = `-- name: ListCommentsByReviewIDs :many
-SELECT id, review_id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at FROM comments
-WHERE review_id = ANY($1::bigint[])
+SELECT id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at, commentable_type, commentable_id FROM comments
+WHERE commentable_type = 'Post'
+  AND commentable_id = ANY($1::bigint[])
 ORDER BY created_at ASC, id ASC
 `
 
@@ -95,13 +48,14 @@ func (q *Queries) ListCommentsByReviewIDs(ctx context.Context, dollar_1 []int64)
 		var i Comment
 		if err := rows.Scan(
 			&i.ID,
-			&i.ReviewID,
 			&i.UserID,
 			&i.ParentID,
 			&i.Comment,
 			&i.CachedVotesUp,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CommentableType,
+			&i.CommentableID,
 		); err != nil {
 			return nil, err
 		}
