@@ -63,7 +63,7 @@ describe("ReviewCard (Medium Story Row)", () => {
     expect(screen.getByText("Đồng ý với bạn!")).toBeInTheDocument();
   });
 
-  it("renders compact Medium blog row with reading time and expands/collapses long content", () => {
+  it("renders compact Medium blog row linking directly to /reviews/:id", () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -72,13 +72,10 @@ describe("ReviewCard (Medium Story Row)", () => {
     );
 
     expect(screen.getByText("1 phút đọc")).toBeInTheDocument();
-    const readMoreBtn = screen.getByRole("button", { name: "Đọc tiếp" });
-    expect(readMoreBtn).toBeInTheDocument();
-
-    fireEvent.click(readMoreBtn);
-    expect(screen.getByRole("button", { name: "Thu gọn" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Thu gọn" }));
-    expect(screen.getByRole("button", { name: "Đọc tiếp" })).toBeInTheDocument();
+    const storyLinks = screen.getAllByRole("link", { name: /Một cuốn sách đáng đọc lại nhiều lần/i });
+    expect(storyLinks.length).toBeGreaterThan(0);
+    for (const link of storyLinks) {
+      expect(link).toHaveAttribute("href", "/reviews/42");
+    }
   });
 });

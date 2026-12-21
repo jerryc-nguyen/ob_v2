@@ -13,6 +13,10 @@ export const reviewsApi = {
     });
     return res.data;
   },
+  getReview: async (id: number) => {
+    const res = await axiosClient.get<ApiResponse<ReviewItem>>(`/reviews/${id}`);
+    return res.data;
+  },
   createReview: async (payload: { book_slug: string; title?: string; content: string; vote_star: number }) => {
     const res = await axiosClient.post<ApiResponse<ReviewItem>>("/reviews", payload);
     return res.data;

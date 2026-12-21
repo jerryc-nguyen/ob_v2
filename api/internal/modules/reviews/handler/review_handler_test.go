@@ -28,6 +28,24 @@ type stubReviewSvc struct{}
 func (s stubReviewSvc) Feeds(ctx context.Context, input service.FeedsInput) ([]service.ReviewHydrated, httpkit.PaginationMeta, error) {
 	return []service.ReviewHydrated{}, httpkit.PaginationMeta{CurrentPage: 1, TotalPages: 0, TotalCount: 0}, nil
 }
+func (s stubReviewSvc) GetReview(ctx context.Context, id int64) (service.ReviewHydrated, error) {
+	return service.ReviewHydrated{
+		Review: gen.Review{
+			ID:          id,
+			UserID:      1,
+			BookID:      10,
+			ProductKey:  "clean-code",
+			Title:       "Clean Code Review",
+			Content:     "<p>Great book</p>",
+			ContentHtml: "<p>Great book</p>",
+			VoteStar:    5,
+			CreatedAt:   pgtype.Timestamptz{Time: time.Unix(1700000000, 0).UTC(), Valid: true},
+			UpdatedAt:   pgtype.Timestamptz{Time: time.Unix(1700000000, 0).UTC(), Valid: true},
+		},
+		User: &contracts.UserSummary{ID: 1, Name: "Alice", Slug: "alice"},
+		Book: &contracts.BookSummary{ID: 10, Name: "Clean Code", Slug: "clean-code", ProductKey: "clean-code"},
+	}, nil
+}
 func (s stubReviewSvc) CreateReview(ctx context.Context, input service.CreateReviewInput) (service.ReviewHydrated, error) {
 	return service.ReviewHydrated{
 		Review: gen.Review{
@@ -83,6 +101,20 @@ func TestCreateReview_RequiresAuth(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(w, req)
 	require.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestGetReview_Returns200(t *testing.T) {
+	r := setupRouter()
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/reviews/42", nil)
+	r.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	require.Equal(t, true, body["status"])
+	data := body["data"].(map[string]any)
+	require.Equal(t, float64(42), data["id"])
+	require.Equal(t, "Clean Code Review", data["title"])
 }
 
 func TestCreateReview_SanitizesHTMLAndReturns201(t *testing.T) {

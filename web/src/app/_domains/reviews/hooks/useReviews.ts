@@ -15,3 +15,11 @@ export function useBookReviews(bookSlug: string, page = 1) {
     enabled: Boolean(bookSlug),
   });
 }
+
+export function useReviewDetail(id: number) {
+  return useQuery({
+    queryKey: ["review", id],
+    queryFn: () => reviewsApi.getReview(id),
+    enabled: Number.isFinite(id) && id > 0,
+  });
+}

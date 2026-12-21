@@ -36,7 +36,6 @@ export function ReviewCard({
   variant?: "compact" | "full";
 }) {
   const [showComments, setShowComments] = React.useState(false);
-  const [expanded, setExpanded] = React.useState(false);
 
   const rawHtml = review.safe_content_html || review.content || "";
   const plainText = React.useMemo(() => stripHtmlToText(rawHtml), [rawHtml]);
@@ -49,8 +48,8 @@ export function ReviewCard({
       })
     : "";
 
+  const reviewHref = `/reviews/${review.id}`;
   const headline = review.title?.trim() || review.book?.name || "Cảm nhận sách";
-  const isLongContent = plainText.length > 160;
 
   if (variant === "compact") {
     return (
@@ -58,37 +57,16 @@ export function ReviewCard({
         <div className="flex items-start justify-between gap-6 sm:gap-10">
           {/* Left Story Column */}
           <div className="min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="block text-left group cursor-pointer"
-            >
+            <Link href={reviewHref} className="block group">
               <h3 className="font-sans text-xl sm:text-[22px] font-bold leading-[1.25] tracking-tight text-[#242424] group-hover:underline decoration-[#242424]/40 underline-offset-4 line-clamp-2">
                 {headline}
               </h3>
-            </button>
-
-            {expanded ? (
-              <div className="mt-3 space-y-3">
-                <SafeReviewContent html={rawHtml} />
-                <button
-                  type="button"
-                  onClick={() => setExpanded(false)}
-                  className="text-xs font-medium text-[#1A8917] hover:text-[#156D12] cursor-pointer"
-                >
-                  Thu gọn
-                </button>
-              </div>
-            ) : (
-              plainText && (
-                <p
-                  onClick={() => setExpanded(true)}
-                  className="mt-2 line-clamp-2 text-[15px] leading-[1.55] text-[#6B6B6B] cursor-pointer"
-                >
+              {plainText && (
+                <p className="mt-2 line-clamp-2 text-[15px] leading-[1.55] text-[#6B6B6B]">
                   {plainText}
                 </p>
-              )
-            )}
+              )}
+            </Link>
 
             {/* Medium Blog Style Byline + Metadata Row */}
             <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-[#6B6B6B]">
@@ -142,32 +120,22 @@ export function ReviewCard({
                 votableId={review.id}
                 initialCount={review.cached_votes_up}
               />
-              <button
-                type="button"
-                onClick={() => setShowComments((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-[#6B6B6B] transition-colors hover:bg-[#F2F2F2] hover:text-[#242424] cursor-pointer"
+              <Link
+                href={`${reviewHref}#responses`}
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-[#6B6B6B] transition-colors hover:bg-[#F2F2F2] hover:text-[#242424]"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span>{review.comments_count || review.comments.length} bình luận</span>
-              </button>
-              {isLongContent && !expanded && (
-                <button
-                  type="button"
-                  onClick={() => setExpanded(true)}
-                  className="ml-auto text-xs font-medium text-[#1A8917] hover:text-[#156D12] cursor-pointer"
-                >
-                  Đọc tiếp
-                </button>
-              )}
+              </Link>
             </div>
           </div>
 
           {/* Right Medium Blog 16:10 Thumbnail Frame */}
           {review.book && (
             <Link
-              href={`/books/${review.book.slug || review.book.product_key}`}
+              href={reviewHref}
               className="hidden sm:flex w-32 md:w-40 aspect-[16/10] shrink-0 items-center justify-center rounded-sm border border-[#F2F2F2] bg-[#F7F4ED] p-2 transition-opacity hover:opacity-90"
-              aria-label={review.book.name}
+              aria-label={headline}
             >
               <div className="h-full aspect-[2/3] shadow-xs">
                 <BookCoverImage src={review.book.cover_image_url} title={review.book.name} />
@@ -175,8 +143,6 @@ export function ReviewCard({
             </Link>
           )}
         </div>
-
-        {showComments && <CommentThread postId={review.id} comments={review.comments || []} />}
       </article>
     );
   }
@@ -221,9 +187,11 @@ export function ReviewCard({
       <div className="mt-3 flex items-start justify-between gap-6">
         <div className="min-w-0 flex-1 space-y-2">
           {review.title && (
-            <h3 className="font-serif text-xl sm:text-[22px] font-bold leading-snug tracking-tight text-[#242424]">
-              {review.title}
-            </h3>
+            <Link href={reviewHref} className="block group">
+              <h3 className="font-serif text-xl sm:text-[22px] font-bold leading-snug tracking-tight text-[#242424] group-hover:underline decoration-[#242424]/40 underline-offset-4">
+                {review.title}
+              </h3>
+            </Link>
           )}
           <SafeReviewContent html={rawHtml} />
         </div>

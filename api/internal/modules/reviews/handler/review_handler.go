@@ -15,6 +15,7 @@ import (
 
 type ReviewService interface {
 	Feeds(ctx context.Context, input service.FeedsInput) ([]service.ReviewHydrated, httpkit.PaginationMeta, error)
+	GetReview(ctx context.Context, reviewID int64) (service.ReviewHydrated, error)
 	CreateReview(ctx context.Context, input service.CreateReviewInput) (service.ReviewHydrated, error)
 	UpdateReview(ctx context.Context, reviewID int64, input service.UpdateReviewInput) (service.ReviewHydrated, error)
 	DeleteReview(ctx context.Context, reviewID int64) error
@@ -81,6 +82,22 @@ func (h *ReviewHandler) BookReviews(c *gin.Context) {
 		dtos = append(dtos, toReviewDTO(it, h.san))
 	}
 	httpkit.OK(c, httpkit.PaginatedData[ReviewDTO]{Items: dtos, Meta: meta}, "OK")
+}
+
+func (h *ReviewHandler) GetReview(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpkit.Error(c, h.log, apperr.BadRequest("ID review không hợp lệ", err))
+		return
+	}
+
+	res, err := h.svc.GetReview(c.Request.Context(), id)
+	if err != nil {
+		httpkit.Error(c, h.log, err)
+		return
+	}
+
+	httpkit.OK(c, toReviewDTO(res, h.san), "OK")
 }
 
 func (h *ReviewHandler) CreateReview(c *gin.Context) {

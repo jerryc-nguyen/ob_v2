@@ -42,6 +42,7 @@ export const CommentThread = observer(function CommentThread({
         setText("");
         queryClient.invalidateQueries({ queryKey: ["feeds"] });
         queryClient.invalidateQueries({ queryKey: ["book-reviews"] });
+        queryClient.invalidateQueries({ queryKey: ["review", postId] });
       }
     } catch {
       toast.error("Không thể gửi bình luận");
