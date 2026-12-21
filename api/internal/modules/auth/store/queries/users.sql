@@ -30,3 +30,22 @@ SET
     updated_at = now()
 WHERE id = $1
 RETURNING *;
+
+-- name: GetUsersBySlugs :many
+SELECT * FROM users
+WHERE slug = ANY($1::text[]);
+
+-- name: SearchUsersByQuery :many
+SELECT * FROM users
+WHERE name <> ''
+  AND slug <> ''
+  AND (
+    sqlc.arg('query')::text = ''
+    OR name ILIKE '%' || sqlc.arg('query')::text || '%'
+    OR slug ILIKE '%' || sqlc.arg('query')::text || '%'
+  )
+ORDER BY
+  CASE WHEN LOWER(name) LIKE LOWER(sqlc.arg('query')::text) || '%' THEN 0 ELSE 1 END,
+  sign_in_count DESC,
+  id ASC
+LIMIT sqlc.arg('limit_count');

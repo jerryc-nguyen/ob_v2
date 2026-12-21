@@ -100,6 +100,16 @@ func (q *Queries) DeleteCommentByID(ctx context.Context, id int64) error {
 	return err
 }
 
+const deleteMentionsByCommentID = `-- name: DeleteMentionsByCommentID :exec
+DELETE FROM comment_mentions
+WHERE comment_id = $1
+`
+
+func (q *Queries) DeleteMentionsByCommentID(ctx context.Context, commentID int64) error {
+	_, err := q.db.Exec(ctx, deleteMentionsByCommentID, commentID)
+	return err
+}
+
 const getCommentByID = `-- name: GetCommentByID :one
 SELECT id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at, commentable_type, commentable_id FROM comments
 WHERE id = $1
@@ -121,6 +131,53 @@ func (q *Queries) GetCommentByID(ctx context.Context, id int64) (Comment, error)
 		&i.CommentableID,
 	)
 	return i, err
+}
+
+const insertCommentMention = `-- name: InsertCommentMention :exec
+INSERT INTO comment_mentions (comment_id, mentioned_user_id)
+VALUES ($1, $2)
+ON CONFLICT (comment_id, mentioned_user_id) DO NOTHING
+`
+
+type InsertCommentMentionParams struct {
+	CommentID       int64
+	MentionedUserID int64
+}
+
+func (q *Queries) InsertCommentMention(ctx context.Context, arg InsertCommentMentionParams) error {
+	_, err := q.db.Exec(ctx, insertCommentMention, arg.CommentID, arg.MentionedUserID)
+	return err
+}
+
+const listMentionsByCommentIDs = `-- name: ListMentionsByCommentIDs :many
+SELECT comment_id, mentioned_user_id FROM comment_mentions
+WHERE comment_id = ANY($1::bigint[])
+ORDER BY id ASC
+`
+
+type ListMentionsByCommentIDsRow struct {
+	CommentID       int64
+	MentionedUserID int64
+}
+
+func (q *Queries) ListMentionsByCommentIDs(ctx context.Context, dollar_1 []int64) ([]ListMentionsByCommentIDsRow, error) {
+	rows, err := q.db.Query(ctx, listMentionsByCommentIDs, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMentionsByCommentIDsRow{}
+	for rows.Next() {
+		var i ListMentionsByCommentIDsRow
+		if err := rows.Scan(&i.CommentID, &i.MentionedUserID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRepliesByParentIDs = `-- name: ListRepliesByParentIDs :many
@@ -152,6 +209,40 @@ func (q *Queries) ListRepliesByParentIDs(ctx context.Context, dollar_1 []int64) 
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listThreadParticipantUserIDs = `-- name: ListThreadParticipantUserIDs :many
+SELECT DISTINCT user_id FROM comments
+WHERE commentable_type = $1
+  AND commentable_id = $2
+  AND user_id > 0
+LIMIT $3
+`
+
+type ListThreadParticipantUserIDsParams struct {
+	CommentableType string
+	CommentableID   int64
+	Limit           int32
+}
+
+func (q *Queries) ListThreadParticipantUserIDs(ctx context.Context, arg ListThreadParticipantUserIDsParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listThreadParticipantUserIDs, arg.CommentableType, arg.CommentableID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

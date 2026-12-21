@@ -16,6 +16,8 @@ type Querier interface {
 	GetUserByLowerEmail(ctx context.Context, lower string) (User, error)
 	GetUserBySlug(ctx context.Context, slug string) (User, error)
 	GetUsersByIDs(ctx context.Context, dollar_1 []int64) ([]User, error)
+	GetUsersBySlugs(ctx context.Context, dollar_1 []string) ([]User, error)
+	SearchUsersByQuery(ctx context.Context, arg SearchUsersByQueryParams) ([]User, error)
 	TouchUserSignIn(ctx context.Context, id int64) (User, error)
 }
 

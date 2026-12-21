@@ -67,6 +67,13 @@ type Comment struct {
 	CommentableID   int64
 }
 
+type CommentMention struct {
+	ID              int64
+	CommentID       int64
+	MentionedUserID int64
+	CreatedAt       pgtype.Timestamptz
+}
+
 type OauthAccount struct {
 	ID          int64
 	UserID      int64

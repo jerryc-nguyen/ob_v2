@@ -71,3 +71,24 @@ SELECT target_id FROM votes
 WHERE user_id = $1
   AND target_type = 'comment'
   AND target_id = ANY($2::bigint[]);
+
+-- name: ListThreadParticipantUserIDs :many
+SELECT DISTINCT user_id FROM comments
+WHERE commentable_type = $1
+  AND commentable_id = $2
+  AND user_id > 0
+LIMIT $3;
+
+-- name: ListMentionsByCommentIDs :many
+SELECT comment_id, mentioned_user_id FROM comment_mentions
+WHERE comment_id = ANY($1::bigint[])
+ORDER BY id ASC;
+
+-- name: DeleteMentionsByCommentID :exec
+DELETE FROM comment_mentions
+WHERE comment_id = $1;
+
+-- name: InsertCommentMention :exec
+INSERT INTO comment_mentions (comment_id, mentioned_user_id)
+VALUES ($1, $2)
+ON CONFLICT (comment_id, mentioned_user_id) DO NOTHING;

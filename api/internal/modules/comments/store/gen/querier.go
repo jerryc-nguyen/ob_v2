@@ -13,8 +13,12 @@ type Querier interface {
 	CountTopComments(ctx context.Context, arg CountTopCommentsParams) (int64, error)
 	CreateComment(ctx context.Context, arg CreateCommentParams) (Comment, error)
 	DeleteCommentByID(ctx context.Context, id int64) error
+	DeleteMentionsByCommentID(ctx context.Context, commentID int64) error
 	GetCommentByID(ctx context.Context, id int64) (Comment, error)
+	InsertCommentMention(ctx context.Context, arg InsertCommentMentionParams) error
+	ListMentionsByCommentIDs(ctx context.Context, dollar_1 []int64) ([]ListMentionsByCommentIDsRow, error)
 	ListRepliesByParentIDs(ctx context.Context, dollar_1 []int64) ([]Comment, error)
+	ListThreadParticipantUserIDs(ctx context.Context, arg ListThreadParticipantUserIDsParams) ([]int64, error)
 	ListTopCommentsNewest(ctx context.Context, arg ListTopCommentsNewestParams) ([]Comment, error)
 	ListTopCommentsOldest(ctx context.Context, arg ListTopCommentsOldestParams) ([]Comment, error)
 	ListTopCommentsTop(ctx context.Context, arg ListTopCommentsTopParams) ([]Comment, error)

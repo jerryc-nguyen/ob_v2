@@ -170,6 +170,100 @@ func (q *Queries) GetUsersByIDs(ctx context.Context, dollar_1 []int64) ([]User, 
 	return items, nil
 }
 
+const getUsersBySlugs = `-- name: GetUsersBySlugs :many
+SELECT id, email, name, slug, avatar_url, about, city, role, available_books_count, sign_in_count, last_sign_in_at, created_at, updated_at FROM users
+WHERE slug = ANY($1::text[])
+`
+
+func (q *Queries) GetUsersBySlugs(ctx context.Context, dollar_1 []string) ([]User, error) {
+	rows, err := q.db.Query(ctx, getUsersBySlugs, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []User{}
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Slug,
+			&i.AvatarUrl,
+			&i.About,
+			&i.City,
+			&i.Role,
+			&i.AvailableBooksCount,
+			&i.SignInCount,
+			&i.LastSignInAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const searchUsersByQuery = `-- name: SearchUsersByQuery :many
+SELECT id, email, name, slug, avatar_url, about, city, role, available_books_count, sign_in_count, last_sign_in_at, created_at, updated_at FROM users
+WHERE name <> ''
+  AND slug <> ''
+  AND (
+    $1::text = ''
+    OR name ILIKE '%' || $1::text || '%'
+    OR slug ILIKE '%' || $1::text || '%'
+  )
+ORDER BY
+  CASE WHEN LOWER(name) LIKE LOWER($1::text) || '%' THEN 0 ELSE 1 END,
+  sign_in_count DESC,
+  id ASC
+LIMIT $2
+`
+
+type SearchUsersByQueryParams struct {
+	Query      string
+	LimitCount int32
+}
+
+func (q *Queries) SearchUsersByQuery(ctx context.Context, arg SearchUsersByQueryParams) ([]User, error) {
+	rows, err := q.db.Query(ctx, searchUsersByQuery, arg.Query, arg.LimitCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []User{}
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Slug,
+			&i.AvatarUrl,
+			&i.About,
+			&i.City,
+			&i.Role,
+			&i.AvailableBooksCount,
+			&i.SignInCount,
+			&i.LastSignInAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const touchUserSignIn = `-- name: TouchUserSignIn :one
 UPDATE users
 SET
