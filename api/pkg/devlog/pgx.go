@@ -3,9 +3,11 @@ package devlog
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -29,7 +31,7 @@ func (l *Logger) PgxTracer() *PgxTracer {
 func (t *PgxTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
 	return context.WithValue(ctx, queryCtxKey{}, queryTrace{
 		start: time.Now(),
-		sql:   compactSQL(data.SQL),
+		sql:   cleanSQL(data.SQL),
 		args:  data.Args,
 	})
 }
@@ -42,7 +44,8 @@ func (t *PgxTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.Tra
 
 	dur := time.Since(tr.start)
 	ms := float64(dur.Microseconds()) / 1000.0
-	label := fmt.Sprintf("  SQL (%s)", formatMs(ms))
+	tag := classifySQL(tr.sql)
+	label := fmt.Sprintf("  %s (%s)", tag, formatMs(ms))
 
 	sqlColor := ansiBlue
 	labelColor := ansiCyan
@@ -68,8 +71,99 @@ func (t *PgxTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.Tra
 	)
 }
 
-func compactSQL(sql string) string {
-	return strings.Join(strings.Fields(sql), " ")
+func cleanSQL(raw string) string {
+	lines := strings.Split(raw, "\n")
+	kept := make([]string, 0, len(lines))
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "--") {
+			continue
+		}
+		kept = append(kept, trimmed)
+	}
+	if len(kept) == 0 {
+		return strings.Join(strings.Fields(raw), " ")
+	}
+	return strings.Join(strings.Fields(strings.Join(kept, " ")), " ")
+}
+
+var (
+	reSelectFrom = regexp.MustCompile(`(?i)\bFROM\s+"?([a-zA-Z0-9_]+)"?`)
+	reInsertInto = regexp.MustCompile(`(?i)\bINSERT\s+INTO\s+"?([a-zA-Z0-9_]+)"?`)
+	reUpdateTbl  = regexp.MustCompile(`(?i)\bUPDATE\s+"?([a-zA-Z0-9_]+)"?`)
+	reDeleteFrom = regexp.MustCompile(`(?i)\bDELETE\s+FROM\s+"?([a-zA-Z0-9_]+)"?`)
+)
+
+func classifySQL(sql string) string {
+	upper := strings.ToUpper(strings.TrimSpace(sql))
+	var action, table string
+
+	switch {
+	case strings.HasPrefix(upper, "SELECT"):
+		if strings.Contains(upper, "COUNT(") {
+			action = "Count"
+		} else {
+			action = "Load"
+		}
+		if m := reSelectFrom.FindStringSubmatch(sql); len(m) > 1 {
+			table = m[1]
+		}
+	case strings.HasPrefix(upper, "INSERT"):
+		action = "Create"
+		if m := reInsertInto.FindStringSubmatch(sql); len(m) > 1 {
+			table = m[1]
+		}
+	case strings.HasPrefix(upper, "UPDATE"):
+		action = "Update"
+		if m := reUpdateTbl.FindStringSubmatch(sql); len(m) > 1 {
+			table = m[1]
+		}
+	case strings.HasPrefix(upper, "DELETE"):
+		action = "Destroy"
+		if m := reDeleteFrom.FindStringSubmatch(sql); len(m) > 1 {
+			table = m[1]
+		}
+	default:
+		return "SQL"
+	}
+
+	if table == "" {
+		return "SQL " + action
+	}
+	return tableToModelName(table) + " " + action
+}
+
+func tableToModelName(table string) string {
+	parts := strings.Split(strings.ToLower(table), "_")
+	if len(parts) == 0 {
+		return "SQL"
+	}
+	last := singularize(parts[len(parts)-1])
+	parts[len(parts)-1] = last
+
+	var b strings.Builder
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		runes := []rune(p)
+		runes[0] = unicode.ToUpper(runes[0])
+		b.WriteString(string(runes))
+	}
+	return b.String()
+}
+
+func singularize(word string) string {
+	switch {
+	case len(word) > 3 && strings.HasSuffix(word, "ies"):
+		return word[:len(word)-3] + "y"
+	case len(word) > 3 && (strings.HasSuffix(word, "ses") || strings.HasSuffix(word, "xes") || strings.HasSuffix(word, "zes") || strings.HasSuffix(word, "ches") || strings.HasSuffix(word, "shes")):
+		return word[:len(word)-2]
+	case len(word) > 1 && strings.HasSuffix(word, "s") && !strings.HasSuffix(word, "ss"):
+		return word[:len(word)-1]
+	default:
+		return word
+	}
 }
 
 func formatMs(ms float64) string {

@@ -71,7 +71,7 @@ func TestDevLog_GinMiddleware_LogsGetAndPostWithRedactionAndRestoresBody(t *test
 	require.Contains(t, out, `Completed 200 OK`)
 }
 
-func TestDevLog_PgxTracer_LogsSQLAndDuration(t *testing.T) {
+func TestDevLog_PgxTracer_LogsRailsStyleModelAndAction(t *testing.T) {
 	var buf bytes.Buffer
 	dl, closeFn := devlog.New(devlog.Config{
 		Out:            &buf,
@@ -81,20 +81,59 @@ func TestDevLog_PgxTracer_LogsSQLAndDuration(t *testing.T) {
 	defer closeFn()
 
 	tracer := dl.PgxTracer()
+
+	// 1. SELECT -> Book Load (strips sqlc -- name comment)
 	ctx := tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
-		SQL:  "SELECT * FROM books WHERE id = $1",
+		SQL:  "-- name: GetBookByID :one\nSELECT * FROM books WHERE id = $1",
 		Args: []any{42},
 	})
 	tracer.TraceQueryEnd(ctx, nil, pgx.TraceQueryEndData{})
+
+	// 2. SELECT COUNT(*) -> Review Count
 	tracer.TraceQueryEnd(
-		tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{SQL: "SELECT bad"}),
+		tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
+			SQL: "-- name: CountReviews :one\nSELECT COUNT(*) FROM reviews WHERE deleted_at IS NULL",
+		}),
+		nil,
+		pgx.TraceQueryEndData{},
+	)
+
+	// 3. INSERT -> UserBook Create
+	tracer.TraceQueryEnd(
+		tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
+			SQL: "INSERT INTO user_books (user_id, book_id) VALUES ($1, $2)",
+		}),
+		nil,
+		pgx.TraceQueryEndData{},
+	)
+
+	// 4. UPDATE -> Collection Update
+	tracer.TraceQueryEnd(
+		tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
+			SQL: "UPDATE collections SET books_count = $1 WHERE id = $2",
+		}),
+		nil,
+		pgx.TraceQueryEndData{},
+	)
+
+	// 5. DELETE + error -> Vote Destroy + err
+	tracer.TraceQueryEnd(
+		tracer.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
+			SQL: "DELETE FROM votes WHERE id = $1",
+		}),
 		nil,
 		pgx.TraceQueryEndData{Err: errors.New("syntax error")},
 	)
+
 	out := buf.String()
-	require.Contains(t, out, "SQL (")
+	require.Contains(t, out, "Book Load (")
 	require.Contains(t, out, "SELECT * FROM books WHERE id = $1")
-	require.Contains(t, out, "42")
+	require.NotContains(t, out, "-- name: GetBookByID")
+	require.Contains(t, out, "args=[42]")
+	require.Contains(t, out, "Review Count (")
+	require.Contains(t, out, "UserBook Create (")
+	require.Contains(t, out, "Collection Update (")
+	require.Contains(t, out, "Vote Destroy (")
 	require.Contains(t, out, "syntax error")
 }
 
