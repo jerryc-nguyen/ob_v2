@@ -3,7 +3,9 @@ package devlog
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -15,9 +17,10 @@ import (
 type queryCtxKey struct{}
 
 type queryTrace struct {
-	start time.Time
-	sql   string
-	args  []any
+	start  time.Time
+	sql    string
+	args   []any
+	caller string
 }
 
 type PgxTracer struct {
@@ -30,9 +33,10 @@ func (l *Logger) PgxTracer() *PgxTracer {
 
 func (t *PgxTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
 	return context.WithValue(ctx, queryCtxKey{}, queryTrace{
-		start: time.Now(),
-		sql:   cleanSQL(data.SQL),
-		args:  data.Args,
+		start:  time.Now(),
+		sql:    cleanSQL(data.SQL),
+		args:   data.Args,
+		caller: resolveCaller(),
 	})
 }
 
@@ -69,6 +73,45 @@ func (t *PgxTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.Tra
 		argsPart,
 		errPart,
 	)
+	if tr.caller != "" {
+		t.logger.printf("  ↳ %s\n", tr.caller)
+	}
+}
+
+func resolveCaller() string {
+	var pcs [16]uintptr
+	n := runtime.Callers(2, pcs[:])
+	frames := runtime.CallersFrames(pcs[:n])
+	for {
+		frame, more := frames.Next()
+		file := filepath.ToSlash(frame.File)
+		if !shouldSkipCaller(file, frame.Function) {
+			return fmt.Sprintf("%s:%d", trimAppPath(file), frame.Line)
+		}
+		if !more {
+			break
+		}
+	}
+	return ""
+}
+
+func shouldSkipCaller(file, fn string) bool {
+	if strings.HasSuffix(file, "/pkg/devlog/pgx.go") ||
+		strings.Contains(file, "/github.com/jackc/pgx/") ||
+		strings.Contains(file, "/store/gen/") ||
+		strings.HasPrefix(fn, "runtime.") {
+		return true
+	}
+	return false
+}
+
+func trimAppPath(file string) string {
+	for _, marker := range []string{"/internal/", "/cmd/", "/pkg/"} {
+		if idx := strings.Index(file, marker); idx >= 0 {
+			return file[idx+1:]
+		}
+	}
+	return filepath.Base(file)
 }
 
 func cleanSQL(raw string) string {
