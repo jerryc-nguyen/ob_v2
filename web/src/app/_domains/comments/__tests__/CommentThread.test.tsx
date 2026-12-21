@@ -106,7 +106,7 @@ describe("CommentThread (@domain/comments)", () => {
     });
     expect(screen.getByText("Bình luận (2)")).toBeInTheDocument();
 
-    // Reply to child reply (id=11) -> posts with root parent_id=10 and pre-filled @Lan Chi
+    // Reply to child reply (id=11) -> posts with root parent_id=10 and pre-filled @[Lan Chi](lan-chi) markup
     const replyButtons = screen.getAllByRole("button", { name: /Trả lời/i });
     fireEvent.click(replyButtons[1]);
     const replyInput = screen.getByLabelText("Viết phản hồi");
@@ -118,7 +118,7 @@ describe("CommentThread (@domain/comments)", () => {
       expect(createSpy).toHaveBeenCalledWith({
         commentable_type: "Post",
         commentable_id: 42,
-        comment: "@Lan Chi cảm ơn bạn!",
+        comment: "@[Lan Chi](lan-chi) cảm ơn bạn!",
         parent_id: 10,
       });
     });

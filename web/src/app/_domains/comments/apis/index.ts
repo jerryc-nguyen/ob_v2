@@ -1,6 +1,6 @@
 import { axiosClient } from "@common/api/axiosClient";
 import type { ApiResponse } from "@common/types/api";
-import type { CommentItem, CommentListData, CommentSort } from "../types";
+import type { CommentItem, CommentListData, CommentSort, CommentUser } from "../types";
 
 export const commentsApi = {
   list: async (params: {
@@ -42,6 +42,18 @@ export const commentsApi = {
         votable_id: commentId,
       }
     );
+    return res.data;
+  },
+
+  searchMentions: async (params: {
+    q?: string;
+    commentable_type?: string;
+    commentable_id?: number;
+    limit?: number;
+  }) => {
+    const res = await axiosClient.get<ApiResponse<{ items: CommentUser[] }>>("/comments/mentions", {
+      params,
+    });
     return res.data;
   },
 };

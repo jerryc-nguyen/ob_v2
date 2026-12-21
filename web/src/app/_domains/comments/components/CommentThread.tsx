@@ -15,7 +15,6 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@components/ui/avatar";
 import { Button } from "@components/ui/button";
-import { Textarea } from "@components/ui/textarea";
 import { Skeleton } from "@components/ui/skeleton";
 import {
   Dialog,
@@ -29,6 +28,8 @@ import { authStore } from "@domain/auth";
 import { cn } from "@common/utils/cn";
 import { commentsApi } from "../apis";
 import { commentsQueryKey, useComments } from "../hooks/useComments";
+import { CommentBody } from "./CommentBody";
+import { MentionTextarea } from "./MentionTextarea";
 import type { CommentItem, CommentSort, CommentThreadItem } from "../types";
 
 function formatRelativeTime(iso: string): string {
@@ -58,6 +59,8 @@ const SORT_OPTIONS: { value: CommentSort; label: string }[] = [
 
 interface CommentRowProps {
   item: CommentItem;
+  commentableType: string;
+  commentableId: number;
   isReply?: boolean;
   onReplyClick: (target: CommentItem) => void;
   onEditSave: (id: number, body: string) => Promise<void>;
@@ -67,6 +70,8 @@ interface CommentRowProps {
 
 const CommentRow = observer(function CommentRow({
   item,
+  commentableType,
+  commentableId,
   isReply = false,
   onReplyClick,
   onEditSave,
@@ -158,18 +163,14 @@ const CommentRow = observer(function CommentRow({
       <div className={cn("mt-2", isReply ? "pl-9" : "pl-10")}>
         {editing ? (
           <div className="space-y-2.5">
-            <Textarea
+            <MentionTextarea
               value={editBody}
-              onChange={(e) => setEditBody(e.target.value)}
-              rows={3}
-              aria-label="Chỉnh sửa bình luận"
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  handleSave();
-                }
-              }}
-              className="min-h-[84px] text-sm"
+              onChange={setEditBody}
+              commentableType={commentableType}
+              commentableId={commentableId}
+              ariaLabel="Chỉnh sửa bình luận"
+              minHeightClass="min-h-[84px]"
+              onSubmitShortcut={handleSave}
             />
             <div className="flex items-center justify-end gap-2">
               <Button
@@ -194,9 +195,7 @@ const CommentRow = observer(function CommentRow({
             </div>
           </div>
         ) : (
-          <p className="text-[15px] leading-[1.65] text-[#242424] whitespace-pre-line break-words">
-            {item.comment}
-          </p>
+          <CommentBody text={item.comment} />
         )}
 
         {/* Action bar */}
@@ -353,8 +352,8 @@ export const CommentThread = observer(function CommentThread({
     const rootId = target.parent_id ?? target.id;
     setReplyingRootId(rootId);
     setExpandedThreads((prev) => ({ ...prev, [rootId]: true }));
-    if (target.parent_id && target.user?.name) {
-      setReplyText(`@${target.user.name} `);
+    if (target.parent_id && target.user?.name && target.user?.slug) {
+      setReplyText(`@[${target.user.name}](${target.user.slug}) `);
     } else {
       setReplyText("");
     }
@@ -499,20 +498,17 @@ export const CommentThread = observer(function CommentThread({
                 {authStore.currentUser?.name}
               </span>
             </div>
-            <Textarea
+            <MentionTextarea
               autoFocus
               value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  handleCreateTopComment();
-                }
-              }}
-              rows={3}
-              placeholder="Chia sẻ suy nghĩ của bạn..."
-              aria-label="Viết bình luận"
-              className="min-h-[96px] border-0 px-0 py-1 text-[15px] leading-relaxed focus-visible:border-0"
+              onChange={setNewComment}
+              commentableType={commentableType}
+              commentableId={targetId}
+              placeholder="Chia sẻ suy nghĩ của bạn... (gõ @ để nhắc ai đó)"
+              ariaLabel="Viết bình luận"
+              minHeightClass="min-h-[96px]"
+              borderless
+              onSubmitShortcut={() => handleCreateTopComment()}
             />
             <div className="flex items-center justify-between border-t border-[#F2F2F2] pt-3">
               <span className="hidden sm:inline text-[11px] text-[#999999]">
@@ -571,6 +567,8 @@ export const CommentThread = observer(function CommentThread({
               <div key={thread.id} className="py-5 first:pt-2">
                 <CommentRow
                   item={thread}
+                  commentableType={commentableType}
+                  commentableId={targetId}
                   onReplyClick={handleStartReply}
                   onEditSave={handleEditSave}
                   onDeleteRequest={setDeleteTarget}
@@ -609,6 +607,8 @@ export const CommentThread = observer(function CommentThread({
                       <CommentRow
                         key={reply.id}
                         item={reply}
+                        commentableType={commentableType}
+                        commentableId={targetId}
                         isReply
                         onReplyClick={handleStartReply}
                         onEditSave={handleEditSave}
@@ -619,20 +619,16 @@ export const CommentThread = observer(function CommentThread({
 
                     {replyingRootId === thread.id && (
                       <form onSubmit={handleCreateReply} className="space-y-2 pt-1">
-                        <Textarea
+                        <MentionTextarea
                           autoFocus
                           value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                              e.preventDefault();
-                              handleCreateReply();
-                            }
-                          }}
-                          rows={2}
-                          placeholder="Viết phản hồi của bạn..."
-                          aria-label="Viết phản hồi"
-                          className="min-h-[72px] text-sm"
+                          onChange={setReplyText}
+                          commentableType={commentableType}
+                          commentableId={targetId}
+                          placeholder="Viết phản hồi của bạn... (gõ @ để nhắc ai đó)"
+                          ariaLabel="Viết phản hồi"
+                          minHeightClass="min-h-[72px]"
+                          onSubmitShortcut={() => handleCreateReply()}
                         />
                         <div className="flex items-center justify-end gap-2">
                           <Button

@@ -21,6 +21,7 @@ export interface CommentItem {
   created_at: string;
   updated_at?: string;
   user: CommentUser | null;
+  mentions?: CommentUser[];
 }
 
 export interface CommentThreadItem extends CommentItem {
