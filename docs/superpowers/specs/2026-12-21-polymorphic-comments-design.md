@@ -46,7 +46,12 @@ Safety & post-steps:
 
 ---
 
-## 3. Go API Contract (`api/internal/modules/reviews/`)
+## 3. Dedicated Polymorphic `comments` Module (`api/internal/modules/comments/`)
+
+Comments live in their own first-class Go module alongside `auth`, `books`, `collections`, `reviews`, and `search`:
+- **Package layout:** `api/internal/modules/comments/{module.go, store/queries/comments.sql, store/gen/, service/, handler/}` + dedicated entry in `api/sqlc.yaml` + wired in `api/internal/app/api.go`.
+- **Decoupled target hooks (`contracts.CommentTargetHook`):** `comments` never imports `reviews` (or `books`/`collections`). Instead, each domain registers a tiny hook for its `commentable_type` (`Exists(ctx, targetID)` + `OnCountChanged(ctx, tx, targetID)`). `reviews` registers the `"Post"` hook (checking active review existence and syncing `reviews.comments_count`); future domains plug in with 1 line.
+- **Route ownership:** Move `POST /api/v1/comments` and `DELETE /api/v1/comments/:id` from `reviews` into `comments`, and add `GET /api/v1/comments` and `PATCH /api/v1/comments/:id`.
 
 ### 3.1 Endpoints
 - **`GET /api/v1/comments`** *(Public + Optional Auth)*
@@ -75,7 +80,13 @@ Safety & post-steps:
 
 ---
 
-## 4. Medium Responses UI/UX (`web/`)
+## 4. Dedicated Frontend Domain (`web/src/app/_domains/comments/`) — Medium Responses UI/UX
+
+Comments live in their own reusable frontend domain (`@domain/comments`):
+- `types/index.ts` (`CommentItem`, `CommentThreadItem`, `CommentSort`)
+- `apis/index.ts` (`commentsApi`: `list`, `create`, `update`, `remove`)
+- `hooks/useComments.ts` (`useComments`, `useCreateComment`, `useUpdateComment`, `useDeleteComment`)
+- `components/CommentThread.tsx` + `index.ts` + `__tests__/CommentThread.test.tsx`
 
 ### 4.1 Reusable `<CommentThread />` Interface
 ```tsx
