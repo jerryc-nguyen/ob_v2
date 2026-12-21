@@ -92,10 +92,11 @@ export function MentionTextarea({
         ),
         suggestions:
           "z-50 mt-2 w-[300px] sm:w-[340px] overflow-hidden rounded-xl border border-black/[0.06] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)]",
-        suggestionsList: "max-h-72 list-none overflow-y-auto bg-white p-1.5 m-0 space-y-0.5",
+        suggestionsList:
+          "max-h-72 list-none overflow-y-auto bg-white p-1.5 m-0 space-y-0.5 border-0!",
         suggestionItem:
-          "list-none rounded-lg px-2.5 py-2 transition-colors hover:bg-[#F2F2F2] cursor-pointer",
-        suggestionItemFocused: "bg-[#F2F2F2]",
+          "list-none rounded-lg px-2.5 py-2 border-0! border-b-0! shadow-none! transition-colors hover:bg-[#F2F2F2] cursor-pointer",
+        suggestionItemFocused: "bg-[#F2F2F2] border-0! border-b-0!",
       }}
     >
       <Mention<MentionExtra>
