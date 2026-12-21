@@ -5,9 +5,9 @@ import Link from "next/link";
 import { MessageCircle, Star } from "lucide-react";
 import { Avatar } from "@components/ui/avatar";
 import { BookCoverImage } from "@domain/books";
+import { CommentThread } from "@domain/comments";
 import { SafeReviewContent } from "./SafeReviewContent";
 import { VoteButton } from "./VoteButton";
-import { CommentThread } from "./CommentThread";
 import type { ReviewItem } from "../types";
 
 function stripHtmlToText(html: string): string {
@@ -228,7 +228,16 @@ export function ReviewCard({
         </button>
       </div>
 
-      {showComments && <CommentThread postId={review.id} comments={review.comments || []} />}
+      {showComments && (
+        <div className="mt-5 border-t border-[#F2F2F2] pt-5">
+          <CommentThread
+            commentableType="Post"
+            commentableId={review.id}
+            initialTotalCount={review.comments_count || review.comments.length}
+            showHeader={false}
+          />
+        </div>
+      )}
     </article>
   );
 }

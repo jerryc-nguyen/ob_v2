@@ -9,8 +9,8 @@ import { Button } from "@components/ui/button";
 import { Skeleton } from "@components/ui/skeleton";
 import { authStore } from "@domain/auth";
 import { BookCoverImage } from "@domain/books";
+import { CommentThread } from "@domain/comments";
 import {
-  CommentThread,
   SafeReviewContent,
   VoteButton,
   useReviewDetail,
@@ -194,10 +194,11 @@ export const ReviewDetailPage = observer(function ReviewDetailPage({ id }: { id:
 
       {/* Bottom Responses Section */}
       <section id="responses" className="mt-12 border-t border-[#F2F2F2] pt-8">
-        <h2 className="font-serif text-xl font-bold text-[#242424]">
-          Bình luận ({commentsCount})
-        </h2>
-        <CommentThread postId={review.id} comments={review.comments || []} />
+        <CommentThread
+          commentableType="Post"
+          commentableId={review.id}
+          initialTotalCount={commentsCount}
+        />
       </section>
     </article>
   );

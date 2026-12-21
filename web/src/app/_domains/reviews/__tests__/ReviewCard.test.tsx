@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { commentsApi } from "@domain/comments";
 import { ReviewCard } from "../components/ReviewCard";
 import type { ReviewItem } from "../types";
 
@@ -44,8 +45,34 @@ const sampleReview: ReviewItem = {
 };
 
 describe("ReviewCard (Medium Story Row)", () => {
-  it("renders editorial story byline, headline, content, book reference, and toggles comments", () => {
-    const qc = new QueryClient();
+  it("renders editorial story byline, headline, content, book reference, and toggles comments", async () => {
+    vi.spyOn(commentsApi, "list").mockResolvedValue({
+      status: true,
+      code: 200,
+      message: "OK",
+      data: {
+        items: [
+          {
+            id: 100,
+            comment: "Đồng ý với bạn!",
+            commentable_type: "Post",
+            commentable_id: 42,
+            parent_id: null,
+            cached_votes_up: 0,
+            voted_by_me: false,
+            is_edited: false,
+            created_at: "2026-12-20T01:00:00.000Z",
+            user: { id: 2, name: "Lan Chi", slug: "lan-chi", avatar_url: null },
+            replies: [],
+            replies_count: 0,
+          },
+        ],
+        meta: { current_page: 1, total_pages: 1, total_count: 1 },
+        total_comments: 1,
+      },
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
         <ReviewCard review={sampleReview} />
@@ -60,7 +87,9 @@ describe("ReviewCard (Medium Story Row)", () => {
 
     expect(screen.queryByText("Đồng ý với bạn!")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /1 bình luận/i }));
-    expect(screen.getByText("Đồng ý với bạn!")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Đồng ý với bạn!")).toBeInTheDocument();
+    });
   });
 
   it("renders compact Medium blog row linking directly to /reviews/:id", () => {
