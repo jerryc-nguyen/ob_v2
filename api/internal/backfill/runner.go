@@ -544,8 +544,30 @@ func (r *Runner) migrateReviews(ctx context.Context, pkToBookID map[string]int64
 
 func (r *Runner) migrateComments(ctx context.Context, reviewIDs map[int64]struct{}) error {
 	rows, err := r.src.Query(ctx, `
-		SELECT id, commentable_id, COALESCE(user_id, 0), parent_id, COALESCE(comment, ''), COALESCE(cached_votes_up, 0), created_at, updated_at
-		FROM comments WHERE commentable_type IN ('Post', 'ProductReview') AND commentable_id IS NOT NULL ORDER BY id ASC`)
+		SELECT c.id,
+		       CASE
+		           WHEN c.commentable_type = 'Activity' THEN a.trackable_id
+		           ELSE c.commentable_id
+		       END AS review_id,
+		       COALESCE(c.user_id, 0),
+		       c.parent_id,
+		       COALESCE(c.comment, ''),
+		       COALESCE(c.cached_votes_up, 0),
+		       c.created_at,
+		       c.updated_at
+		FROM comments c
+		LEFT JOIN activities a
+		       ON c.commentable_type = 'Activity' AND a.id = c.commentable_id
+		WHERE (
+		          c.commentable_type IN ('Post', 'ProductReview')
+		          AND c.commentable_id IS NOT NULL
+		      )
+		   OR (
+		          c.commentable_type = 'Activity'
+		          AND a.trackable_type = 'Post'
+		          AND a.trackable_id IS NOT NULL
+		      )
+		ORDER BY c.id ASC`)
 	if err != nil {
 		return err
 	}
@@ -566,12 +588,15 @@ func (r *Runner) migrateComments(ctx context.Context, reviewIDs map[int64]struct
 		if _, ok := reviewIDs[reviewID]; !ok {
 			continue
 		}
+		if strings.TrimSpace(body) == "" {
+			continue
+		}
 		count++
 		if !r.opts.DryRun {
 			batch.Queue(`
-				INSERT INTO comments (id, review_id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at)
+				INSERT INTO comments (id, commentable_type, commentable_id, user_id, parent_id, comment, cached_votes_up, created_at, updated_at)
 				OVERRIDING SYSTEM VALUE
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+				VALUES ($1,'Post',$2,$3,$4,$5,$6,$7,$8)
 				ON CONFLICT DO NOTHING`,
 				id, reviewID, userID, parentID, body, int32(votesUp), createdAt, updatedAt)
 			if batch.Len() >= r.opts.BatchSize {
@@ -587,6 +612,20 @@ func (r *Runner) migrateComments(ctx context.Context, reviewIDs map[int64]struct
 	}
 	if err := r.flushBatch(ctx, batch); err != nil {
 		return err
+	}
+	if !r.opts.DryRun {
+		if _, err := r.dst.Exec(ctx, `
+			UPDATE reviews r
+			SET comments_count = COALESCE(c.cnt, 0)
+			FROM (
+				SELECT commentable_id, COUNT(*)::integer AS cnt
+				FROM comments
+				WHERE commentable_type = 'Post'
+				GROUP BY commentable_id
+			) c
+			WHERE r.id = c.commentable_id`); err != nil {
+			return err
+		}
 	}
 	r.log.Info("migrated comments", "count", count, "dry_run", r.opts.DryRun)
 	return nil
