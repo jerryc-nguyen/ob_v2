@@ -134,6 +134,7 @@ GEM
     ffi (1.17.4-aarch64-linux-musl)
     ffi (1.17.4-arm-linux-gnu)
     ffi (1.17.4-arm-linux-musl)
+    ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
     ffi (1.17.4-x86_64-linux-musl)
@@ -233,6 +234,8 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-arm-linux-musl)
       racc (~> 1.4)
+    nokogiri (1.19.7-arm64-darwin)
+      racc (~> 1.4)
     nokogiri (1.19.7-x86_64-darwin)
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
@@ -247,6 +250,7 @@ GEM
     pg (1.7.0)
     pg (1.7.0-aarch64-linux)
     pg (1.7.0-aarch64-linux-musl)
+    pg (1.7.0-arm64-darwin)
     pg (1.7.0-x86_64-darwin)
     pg (1.7.0-x86_64-linux)
     pg (1.7.0-x86_64-linux-musl)
@@ -260,6 +264,7 @@ GEM
     prism (2.1.0-aarch64-linux-musl)
     prism (2.1.0-arm-linux-gnu)
     prism (2.1.0-arm-linux-musl)
+    prism (2.1.0-arm64-darwin)
     prism (2.1.0-x86_64-darwin)
     prism (2.1.0-x86_64-linux-gnu)
     prism (2.1.0-x86_64-linux-musl)
@@ -403,6 +408,7 @@ GEM
     thor (1.5.0)
     thruster (0.1.28)
     thruster (0.1.28-aarch64-linux)
+    thruster (0.1.28-arm64-darwin)
     thruster (0.1.28-x86_64-darwin)
     thruster (0.1.28-x86_64-linux)
     timeout (0.6.1)
@@ -426,6 +432,7 @@ PLATFORMS
   aarch64-linux-musl
   arm-linux-gnu
   arm-linux-musl
+  arm64-darwin-23
   x86_64-darwin-21
   x86_64-linux
   x86_64-linux-gnu
