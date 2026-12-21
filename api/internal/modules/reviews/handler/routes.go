@@ -18,9 +18,6 @@ func RegisterRoutes(v1 *gin.RouterGroup, h *ReviewHandler, verifier contracts.To
 		authed.PATCH("/reviews/:id", h.UpdateReview)
 		authed.DELETE("/reviews/:id", h.DeleteReview)
 
-		authed.POST("/comments", h.CreateComment)
-		authed.DELETE("/comments/:id", h.DeleteComment)
-
 		authed.POST("/votes/toggle", h.ToggleVote)
 	}
 }

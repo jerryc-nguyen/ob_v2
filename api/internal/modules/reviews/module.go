@@ -28,8 +28,9 @@ type Deps struct {
 }
 
 type Module struct {
-	handler *handler.ReviewHandler
-	public  *PublicStatsReader
+	handler     *handler.ReviewHandler
+	public      *PublicStatsReader
+	commentHook *ReviewCommentHook
 }
 
 func New(deps Deps) *Module {
@@ -48,8 +49,9 @@ func New(deps Deps) *Module {
 	)
 
 	return &Module{
-		handler: handler.NewReviewHandler(svc, deps.Sanitizer, deps.Logger),
-		public:  NewPublicStatsReader(queries),
+		handler:     handler.NewReviewHandler(svc, deps.Sanitizer, deps.Logger),
+		public:      NewPublicStatsReader(queries),
+		commentHook: NewReviewCommentHook(queries),
 	}
 }
 
@@ -59,4 +61,8 @@ func (m *Module) RegisterRoutes(v1 *gin.RouterGroup, verifier contracts.TokenVer
 
 func (m *Module) PublicStatsReader() contracts.ReviewStatsReader {
 	return m.public
+}
+
+func (m *Module) CommentTargetHook() contracts.CommentTargetHook {
+	return m.commentHook
 }

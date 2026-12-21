@@ -68,10 +68,6 @@ func (s stubReviewSvc) UpdateReview(ctx context.Context, id int64, input service
 	return service.ReviewHydrated{}, nil
 }
 func (s stubReviewSvc) DeleteReview(ctx context.Context, id int64) error { return nil }
-func (s stubReviewSvc) CreateComment(ctx context.Context, input service.CreateCommentInput) (service.CommentHydrated, error) {
-	return service.CommentHydrated{}, nil
-}
-func (s stubReviewSvc) DeleteComment(ctx context.Context, id int64) error { return nil }
 func (s stubReviewSvc) ToggleVote(ctx context.Context, votableType string, votableID int64) (service.ToggleVoteResult, error) {
 	return service.ToggleVoteResult{Voted: true, VotesCount: 1}, nil
 }

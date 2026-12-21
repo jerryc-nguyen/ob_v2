@@ -19,8 +19,6 @@ type ReviewService interface {
 	CreateReview(ctx context.Context, input service.CreateReviewInput) (service.ReviewHydrated, error)
 	UpdateReview(ctx context.Context, reviewID int64, input service.UpdateReviewInput) (service.ReviewHydrated, error)
 	DeleteReview(ctx context.Context, reviewID int64) error
-	CreateComment(ctx context.Context, input service.CreateCommentInput) (service.CommentHydrated, error)
-	DeleteComment(ctx context.Context, commentID int64) error
 	ToggleVote(ctx context.Context, votableType string, votableID int64) (service.ToggleVoteResult, error)
 }
 
@@ -161,41 +159,6 @@ func (h *ReviewHandler) DeleteReview(c *gin.Context) {
 		return
 	}
 	httpkit.OK[any](c, nil, "Đã xóa review")
-}
-
-func (h *ReviewHandler) CreateComment(c *gin.Context) {
-	var req CreateCommentRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		httpkit.Error(c, h.log, apperr.Validation("Dữ liệu bình luận không hợp lệ", err))
-		return
-	}
-
-	res, err := h.svc.CreateComment(c.Request.Context(), service.CreateCommentInput{
-		CommentableType: req.CommentableType,
-		CommentableID:   req.CommentableID,
-		Comment:         req.Comment,
-		ParentID:        req.ParentID,
-	})
-	if err != nil {
-		httpkit.Error(c, h.log, err)
-		return
-	}
-
-	httpkit.Created(c, toCommentDTO(res), "Đã bình luận")
-}
-
-func (h *ReviewHandler) DeleteComment(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		httpkit.Error(c, h.log, apperr.BadRequest("ID bình luận không hợp lệ", err))
-		return
-	}
-
-	if err := h.svc.DeleteComment(c.Request.Context(), id); err != nil {
-		httpkit.Error(c, h.log, err)
-		return
-	}
-	httpkit.OK[any](c, nil, "Đã xóa bình luận")
 }
 
 func (h *ReviewHandler) ToggleVote(c *gin.Context) {

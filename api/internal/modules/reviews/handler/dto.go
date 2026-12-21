@@ -27,13 +27,6 @@ type UpdateReviewRequest struct {
 	VoteStar *int32  `json:"vote_star" binding:"omitempty,min=0,max=5"`
 }
 
-type CreateCommentRequest struct {
-	CommentableType string `json:"commentable_type" binding:"required"`
-	CommentableID   int64  `json:"commentable_id" binding:"required,gt=0"`
-	Comment         string `json:"comment" binding:"required"`
-	ParentID        *int64 `json:"parent_id"`
-}
-
 type ToggleVoteRequest struct {
 	VotableType string `json:"votable_type" binding:"required"`
 	VotableID   int64  `json:"votable_id" binding:"required,gt=0"`
@@ -102,8 +95,8 @@ func toCommentDTO(c service.CommentHydrated) CommentDTO {
 	return CommentDTO{
 		ID:              c.Comment.ID,
 		Comment:         c.Comment.Comment,
-		CommentableType: "Post",
-		CommentableID:   c.Comment.ReviewID,
+		CommentableType: c.Comment.CommentableType,
+		CommentableID:   c.Comment.CommentableID,
 		ParentID:        c.Comment.ParentID,
 		CachedVotesUp:   c.Comment.CachedVotesUp,
 		CreatedAt:       c.Comment.CreatedAt.Time,

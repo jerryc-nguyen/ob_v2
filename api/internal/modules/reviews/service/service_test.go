@@ -198,7 +198,7 @@ func (m *memRevQuerier) SyncReviewCommentsCount(ctx context.Context, id int64) e
 	if ok {
 		var cnt int32
 		for _, c := range m.comments {
-			if c.ReviewID == id {
+			if c.CommentableType == "Post" && c.CommentableID == id {
 				cnt++
 			}
 		}
@@ -231,24 +231,6 @@ func (m *memRevQuerier) GetCommentByID(ctx context.Context, id int64) (gen.Comme
 		return gen.Comment{}, pgx.ErrNoRows
 	}
 	return c, nil
-}
-func (m *memRevQuerier) CreateComment(ctx context.Context, arg gen.CreateCommentParams) (gen.Comment, error) {
-	id := m.nextComID
-	m.nextComID++
-	c := gen.Comment{
-		ID:        id,
-		ReviewID:  arg.ReviewID,
-		UserID:    arg.UserID,
-		ParentID:  arg.ParentID,
-		Comment:   arg.Comment,
-		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
-	}
-	m.comments[id] = c
-	return c, nil
-}
-func (m *memRevQuerier) DeleteCommentByID(ctx context.Context, id int64) error {
-	delete(m.comments, id)
-	return nil
 }
 func (m *memRevQuerier) UpdateCommentCachedVotesUp(ctx context.Context, arg gen.UpdateCommentCachedVotesUpParams) error {
 	return nil
@@ -305,14 +287,15 @@ func TestUpsertReviewAndCommentsAndVoteToggle(t *testing.T) {
 	require.Equal(t, int64(10), rev.Review.BookID)
 	require.Len(t, ins.enqueued, 1)
 
-	// Comment on review
-	com, err := svc.CreateComment(ctx, service.CreateCommentInput{
-		CommentableType: "ProductReview",
+	// Seed a polymorphic comment on the review to verify Feeds hydration
+	q.comments[1] = gen.Comment{
+		ID:              1,
+		CommentableType: "Post",
 		CommentableID:   rev.Review.ID,
+		UserID:          1,
 		Comment:         "Nice!",
-	})
-	require.NoError(t, err)
-	require.Equal(t, rev.Review.ID, com.Comment.ReviewID)
+		CreatedAt:       pgtype.Timestamptz{Time: time.Now(), Valid: true},
+	}
 
 	// Feeds returns hydrated review + comments
 	items, _, err := svc.Feeds(context.Background(), service.FeedsInput{

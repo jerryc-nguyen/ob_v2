@@ -10,9 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ob_v2/api/internal/config"
+	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/auth"
 	"ob_v2/api/internal/modules/books"
 	"ob_v2/api/internal/modules/collections"
+	"ob_v2/api/internal/modules/comments"
 	"ob_v2/api/internal/modules/reviews"
 	"ob_v2/api/internal/modules/search"
 	"ob_v2/api/internal/platform/db"
@@ -76,6 +78,16 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 	})
 	booksMod.SetReviewStatsReader(reviewsMod.PublicStatsReader())
 
+	commentsMod := comments.New(comments.Deps{
+		Pool:       pool,
+		TxManager:  txMgr,
+		UserReader: authMod.PublicReader(),
+		TargetHooks: map[string]contracts.CommentTargetHook{
+			"Post": reviewsMod.CommentTargetHook(),
+		},
+		Logger: log,
+	})
+
 	searchMod := search.New(search.Deps{
 		Pool:       pool,
 		BookReader: booksMod.PublicReader(),
@@ -112,6 +124,7 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 	booksMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	collectionsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	reviewsMod.RegisterRoutes(v1, authMod.TokenVerifier())
+	commentsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	searchMod.RegisterRoutes(v1)
 
 	return r, nil

@@ -139,7 +139,7 @@ func (s *Service) hydrateReviews(ctx context.Context, rows []gen.Review) ([]Revi
 			uCopy := u
 			uPtr = &uCopy
 		}
-		commentsByReview[c.ReviewID] = append(commentsByReview[c.ReviewID], CommentHydrated{
+		commentsByReview[c.CommentableID] = append(commentsByReview[c.CommentableID], CommentHydrated{
 			Comment: c,
 			User:    uPtr,
 		})
