@@ -86,7 +86,7 @@ func resolveCaller() string {
 		frame, more := frames.Next()
 		file := filepath.ToSlash(frame.File)
 		if !shouldSkipCaller(file, frame.Function) {
-			return fmt.Sprintf("%s:%d", trimAppPath(file), frame.Line)
+			return fmt.Sprintf("%s:%d:in '%s'", trimAppPath(file), frame.Line, trimFuncName(frame.Function))
 		}
 		if !more {
 			break
@@ -112,6 +112,13 @@ func trimAppPath(file string) string {
 		}
 	}
 	return filepath.Base(file)
+}
+
+func trimFuncName(fn string) string {
+	if idx := strings.LastIndex(fn, "/"); idx >= 0 {
+		return fn[idx+1:]
+	}
+	return fn
 }
 
 func cleanSQL(raw string) string {

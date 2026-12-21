@@ -137,6 +137,7 @@ func TestDevLog_PgxTracer_LogsRailsStyleModelAndAction(t *testing.T) {
 	require.Contains(t, out, "syntax error")
 	require.Contains(t, out, "↳ ")
 	require.Contains(t, out, "devlog_test.go:")
+	require.Contains(t, out, ":in 'devlog_test.TestDevLog_PgxTracer_LogsRailsStyleModelAndAction'")
 }
 
 func TestDevLog_WritesToLogFile(t *testing.T) {
