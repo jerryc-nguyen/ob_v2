@@ -10,7 +10,7 @@ import { Badge } from "@components/ui/badge";
 import { Skeleton } from "@components/ui/skeleton";
 import { useRootStore } from "@common/stores/StoreProvider";
 import { authStore } from "@domain/auth";
-import { BookCoverImage, booksApi, useBookDetail } from "@domain/books";
+import { BookCoverImage, BookDescription, booksApi, useBookDetail } from "@domain/books";
 import { ReviewCard, useBookReviews } from "@domain/reviews";
 import { ShelfSelector } from "@domain/collections";
 
@@ -98,11 +98,7 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
                 </span>
               </div>
 
-              {book.description && (
-                <p className="font-serif text-[16px] leading-[1.75] text-[#242424]/85 whitespace-pre-line">
-                  {book.description}
-                </p>
-              )}
+              {book.description && <BookDescription content={book.description} />}
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Button asChild>
