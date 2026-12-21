@@ -645,7 +645,7 @@ export const CommentThread = observer(function CommentThread({
 
                 {/* Medium-style 1-Level Replies Rail */}
                 {((replies.length > 0 && repliesExpanded) || replyingRootId === thread.id) && (
-                  <div className="ml-3 mt-5 border-l-2 border-[#E6E6E6] pl-5 space-y-6">
+                  <div className="ml-3 mt-5 border-l-[3px] border-l-[var(--color-border-neutral-primary)] pl-5 space-y-6">
                     {repliesExpanded &&
                       replies.map((reply) => (
                         <CommentRow
