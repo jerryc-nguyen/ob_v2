@@ -147,6 +147,17 @@ func (s *Service) ListComments(ctx context.Context, input ListCommentsInput) (Li
 		}
 	}
 
+	mentionRows, mErr := s.queries.ListMentionsByCommentIDs(ctx, allCommentIDs)
+	mentionsByComment := make(map[int64][]int64)
+	if mErr == nil {
+		for _, m := range mentionRows {
+			mentionsByComment[m.CommentID] = append(mentionsByComment[m.CommentID], m.MentionedUserID)
+			if m.MentionedUserID > 0 {
+				userIDSet[m.MentionedUserID] = struct{}{}
+			}
+		}
+	}
+
 	userIDs := make([]int64, 0, len(userIDSet))
 	for uid := range userIDSet {
 		userIDs = append(userIDs, uid)
@@ -175,9 +186,16 @@ func (s *Service) ListComments(ctx context.Context, input ListCommentsInput) (Li
 			uCopy := u
 			uPtr = &uCopy
 		}
+		var mentions []contracts.UserSummary
+		for _, mid := range mentionsByComment[c.ID] {
+			if mu, ok := usersMap[mid]; ok {
+				mentions = append(mentions, mu)
+			}
+		}
 		return CommentHydrated{
 			Comment:   c,
 			User:      uPtr,
+			Mentions:  mentions,
 			VotedByMe: votedMap[c.ID],
 			IsEdited:  isCommentEdited(c),
 		}
@@ -261,6 +279,11 @@ func (s *Service) CreateComment(ctx context.Context, input CreateCommentInput) (
 		}
 	}
 
+	mentionedUsers, err := s.resolveMentions(ctx, text)
+	if err != nil {
+		return CommentHydrated{}, apperr.Internal("Không thể xử lý người được nhắc tới", err)
+	}
+
 	var created gen.Comment
 	err = s.txMgr.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		qtx := s.withTxQueries(tx)
@@ -275,6 +298,9 @@ func (s *Service) CreateComment(ctx context.Context, input CreateCommentInput) (
 			return err
 		}
 		created = c
+		if err := syncCommentMentionsTx(ctx, qtx, c.ID, mentionedUsers); err != nil {
+			return err
+		}
 		return hook.SyncCountTx(ctx, tx, input.CommentableID)
 	})
 	if err != nil {
@@ -288,6 +314,7 @@ func (s *Service) CreateComment(ctx context.Context, input CreateCommentInput) (
 	return CommentHydrated{
 		Comment:   created,
 		User:      uPtr,
+		Mentions:  mentionedUsers,
 		VotedByMe: false,
 		IsEdited:  false,
 	}, nil
@@ -315,9 +342,23 @@ func (s *Service) UpdateComment(ctx context.Context, commentID int64, body strin
 		return CommentHydrated{}, apperr.Forbidden("Bạn không có quyền chỉnh sửa bình luận này", nil)
 	}
 
-	updated, err := s.queries.UpdateCommentBody(ctx, gen.UpdateCommentBodyParams{
-		ID:      commentID,
-		Comment: text,
+	mentionedUsers, err := s.resolveMentions(ctx, text)
+	if err != nil {
+		return CommentHydrated{}, apperr.Internal("Không thể xử lý người được nhắc tới", err)
+	}
+
+	var updated gen.Comment
+	err = s.txMgr.WithTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		qtx := s.withTxQueries(tx)
+		u, err := qtx.UpdateCommentBody(ctx, gen.UpdateCommentBodyParams{
+			ID:      commentID,
+			Comment: text,
+		})
+		if err != nil {
+			return err
+		}
+		updated = u
+		return syncCommentMentionsTx(ctx, qtx, commentID, mentionedUsers)
 	})
 	if err != nil {
 		return CommentHydrated{}, apperr.Internal("Không thể cập nhật bình luận", err)
@@ -330,6 +371,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID int64, body strin
 	return CommentHydrated{
 		Comment:   updated,
 		User:      uPtr,
+		Mentions:  mentionedUsers,
 		VotedByMe: false,
 		IsEdited:  true,
 	}, nil

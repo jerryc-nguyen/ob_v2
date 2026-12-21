@@ -35,6 +35,24 @@ func (f fakeUserReader) GetBySlug(ctx context.Context, slug string) (contracts.U
 func (f fakeUserReader) GetByIDs(ctx context.Context, ids []int64) (map[int64]contracts.UserSummary, error) {
 	return f.users, nil
 }
+func (f fakeUserReader) SearchByQuery(ctx context.Context, query string, limit int32) ([]contracts.UserSummary, error) {
+	out := make([]contracts.UserSummary, 0, len(f.users))
+	for _, u := range f.users {
+		out = append(out, u)
+	}
+	return out, nil
+}
+func (f fakeUserReader) GetBySlugs(ctx context.Context, slugs []string) (map[string]contracts.UserSummary, error) {
+	out := make(map[string]contracts.UserSummary)
+	for _, slug := range slugs {
+		for _, u := range f.users {
+			if u.Slug == slug {
+				out[slug] = u
+			}
+		}
+	}
+	return out, nil
+}
 
 type fakeTargetHook struct {
 	existing  map[int64]bool
@@ -52,6 +70,7 @@ func (h *fakeTargetHook) SyncCountTx(ctx context.Context, tx pgx.Tx, targetID in
 
 type memCommentQuerier struct {
 	comments map[int64]gen.Comment
+	mentions map[int64][]int64
 	voted    map[int64]map[int64]bool
 	nextID   int64
 }
@@ -59,6 +78,7 @@ type memCommentQuerier struct {
 func newMemCommentQuerier() *memCommentQuerier {
 	return &memCommentQuerier{
 		comments: make(map[int64]gen.Comment),
+		mentions: make(map[int64][]int64),
 		voted:    make(map[int64]map[int64]bool),
 		nextID:   1,
 	}
@@ -184,6 +204,38 @@ func (m *memCommentQuerier) ListUserVotedCommentIDs(ctx context.Context, arg gen
 	return out, nil
 }
 
+func (m *memCommentQuerier) ListThreadParticipantUserIDs(ctx context.Context, arg gen.ListThreadParticipantUserIDsParams) ([]int64, error) {
+	seen := make(map[int64]bool)
+	var out []int64
+	for _, c := range m.comments {
+		if c.CommentableType == arg.CommentableType && c.CommentableID == arg.CommentableID && !seen[c.UserID] {
+			seen[c.UserID] = true
+			out = append(out, c.UserID)
+		}
+	}
+	return out, nil
+}
+
+func (m *memCommentQuerier) ListMentionsByCommentIDs(ctx context.Context, ids []int64) ([]gen.ListMentionsByCommentIDsRow, error) {
+	var out []gen.ListMentionsByCommentIDsRow
+	for _, cid := range ids {
+		for _, uid := range m.mentions[cid] {
+			out = append(out, gen.ListMentionsByCommentIDsRow{CommentID: cid, MentionedUserID: uid})
+		}
+	}
+	return out, nil
+}
+
+func (m *memCommentQuerier) DeleteMentionsByCommentID(ctx context.Context, commentID int64) error {
+	delete(m.mentions, commentID)
+	return nil
+}
+
+func (m *memCommentQuerier) InsertCommentMention(ctx context.Context, arg gen.InsertCommentMentionParams) error {
+	m.mentions[arg.CommentID] = append(m.mentions[arg.CommentID], arg.MentionedUserID)
+	return nil
+}
+
 func TestCommentLifecycle_1LevelReply_Edit_Delete_List(t *testing.T) {
 	q := newMemCommentQuerier()
 	hook := &fakeTargetHook{existing: map[int64]bool{42: true}}
@@ -220,17 +272,29 @@ func TestCommentLifecycle_1LevelReply_Edit_Delete_List(t *testing.T) {
 	require.NotNil(t, reply1.Comment.ParentID)
 	require.Equal(t, rootID, *reply1.Comment.ParentID)
 
-	// 3. Reply to reply1 -> normalized to rootID (strict 1-level depth!)
+	// 3. Reply to reply1 with @mention markup -> normalized to rootID + persists mention
 	reply1ID := reply1.Comment.ID
 	reply2, err := svc.CreateComment(ctxUser1, service.CreateCommentInput{
 		CommentableType: "Post",
 		CommentableID:   42,
-		Comment:         "@Lan Chi cảm ơn bạn!",
+		Comment:         "@[Lan Chi](lan-chi) cảm ơn bạn!",
 		ParentID:        &reply1ID,
 	})
 	require.NoError(t, err)
 	require.NotNil(t, reply2.Comment.ParentID)
 	require.Equal(t, rootID, *reply2.Comment.ParentID)
+	require.Len(t, reply2.Mentions, 1)
+	require.Equal(t, "lan-chi", reply2.Mentions[0].Slug)
+
+	// SearchMentions returns participants
+	candidates, err := svc.SearchMentions(ctxUser1, service.SearchMentionsInput{
+		Query:           "",
+		CommentableType: "Post",
+		CommentableID:   42,
+		Limit:           8,
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, candidates)
 
 	// 4. Edit comment: forbidden for non-owner, allowed for owner
 	_, err = svc.UpdateComment(ctxUser2, rootID, "Hacked")

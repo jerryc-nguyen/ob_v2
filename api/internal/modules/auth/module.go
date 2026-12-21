@@ -57,6 +57,10 @@ func (m *Module) PublicReader() contracts.UserReader {
 	return m.public
 }
 
+func (m *Module) PublicMentionReader() contracts.UserMentionReader {
+	return m.public
+}
+
 func (m *Module) TokenVerifier() contracts.TokenVerifier {
 	return m.jwtSvc
 }

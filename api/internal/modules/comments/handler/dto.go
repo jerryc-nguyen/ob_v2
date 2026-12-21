@@ -31,18 +31,30 @@ type CommentUserDTO struct {
 	AvatarURL string `json:"avatar_url"`
 }
 
+type SearchMentionsQuery struct {
+	Query           string `form:"q"`
+	CommentableType string `form:"commentable_type"`
+	CommentableID   int64  `form:"commentable_id"`
+	Limit           int32  `form:"limit"`
+}
+
+type MentionCandidatesResponse struct {
+	Items []CommentUserDTO `json:"items"`
+}
+
 type CommentDTO struct {
-	ID              int64           `json:"id"`
-	Comment         string          `json:"comment"`
-	CommentableType string          `json:"commentable_type"`
-	CommentableID   int64           `json:"commentable_id"`
-	ParentID        *int64          `json:"parent_id"`
-	CachedVotesUp   int32           `json:"cached_votes_up"`
-	VotedByMe       bool            `json:"voted_by_me"`
-	IsEdited        bool            `json:"is_edited"`
-	CreatedAt       time.Time       `json:"created_at"`
-	UpdatedAt       time.Time       `json:"updated_at"`
-	User            *CommentUserDTO `json:"user"`
+	ID              int64            `json:"id"`
+	Comment         string           `json:"comment"`
+	CommentableType string           `json:"commentable_type"`
+	CommentableID   int64            `json:"commentable_id"`
+	ParentID        *int64           `json:"parent_id"`
+	CachedVotesUp   int32            `json:"cached_votes_up"`
+	VotedByMe       bool             `json:"voted_by_me"`
+	IsEdited        bool             `json:"is_edited"`
+	CreatedAt       time.Time        `json:"created_at"`
+	UpdatedAt       time.Time        `json:"updated_at"`
+	User            *CommentUserDTO  `json:"user"`
+	Mentions        []CommentUserDTO `json:"mentions"`
 }
 
 type CommentThreadDTO struct {
@@ -67,6 +79,15 @@ func toCommentDTO(c service.CommentHydrated) CommentDTO {
 			AvatarURL: c.User.AvatarURL,
 		}
 	}
+	mentions := make([]CommentUserDTO, 0, len(c.Mentions))
+	for _, m := range c.Mentions {
+		mentions = append(mentions, CommentUserDTO{
+			ID:        m.ID,
+			Name:      m.Name,
+			Slug:      m.Slug,
+			AvatarURL: m.AvatarURL,
+		})
+	}
 	return CommentDTO{
 		ID:              c.Comment.ID,
 		Comment:         c.Comment.Comment,
@@ -79,6 +100,7 @@ func toCommentDTO(c service.CommentHydrated) CommentDTO {
 		CreatedAt:       c.Comment.CreatedAt.Time,
 		UpdatedAt:       c.Comment.UpdatedAt.Time,
 		User:            user,
+		Mentions:        mentions,
 	}
 }
 

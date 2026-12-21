@@ -119,6 +119,14 @@ func (m *memQuerier) TouchUserSignIn(ctx context.Context, id int64) (gen.User, e
 	return u, nil
 }
 
+func (m *memQuerier) GetUsersBySlugs(ctx context.Context, slugs []string) ([]gen.User, error) {
+	return nil, nil
+}
+
+func (m *memQuerier) SearchUsersByQuery(ctx context.Context, arg gen.SearchUsersByQueryParams) ([]gen.User, error) {
+	return nil, nil
+}
+
 func (m *memQuerier) GetOAuthAccountByProviderUID(ctx context.Context, arg gen.GetOAuthAccountByProviderUIDParams) (gen.OauthAccount, error) {
 	oa, ok := m.oauths[arg.Provider+":"+arg.Uid]
 	if !ok {

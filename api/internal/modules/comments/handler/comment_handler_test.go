@@ -51,6 +51,12 @@ func (stubCommentSvc) ListComments(ctx context.Context, input service.ListCommen
 	}, nil
 }
 
+func (stubCommentSvc) SearchMentions(ctx context.Context, input service.SearchMentionsInput) ([]contracts.UserSummary, error) {
+	return []contracts.UserSummary{
+		{ID: 1, Name: "Alice", Slug: "alice"},
+	}, nil
+}
+
 func (stubCommentSvc) CreateComment(ctx context.Context, input service.CreateCommentInput) (service.CommentHydrated, error) {
 	now := time.Unix(1700000000, 0).UTC()
 	return service.CommentHydrated{
@@ -134,4 +140,16 @@ func TestUpdateComment_RequiresAuthAndReturns200(t *testing.T) {
 	req2.Header.Set("Authorization", "Bearer good")
 	r.ServeHTTP(w2, req2)
 	require.Equal(t, http.StatusOK, w2.Code)
+}
+
+func TestSearchMentions_Returns200(t *testing.T) {
+	r := setupRouter()
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/comments/mentions?q=ali&commentable_type=Post&commentable_id=42", nil)
+	r.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	require.Equal(t, true, body["status"])
 }

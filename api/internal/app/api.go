@@ -81,7 +81,7 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 	commentsMod := comments.New(comments.Deps{
 		Pool:       pool,
 		TxManager:  txMgr,
-		UserReader: authMod.PublicReader(),
+		UserReader: authMod.PublicMentionReader(),
 		TargetHooks: map[string]contracts.CommentTargetHook{
 			"Post": reviewsMod.CommentTargetHook(),
 		},

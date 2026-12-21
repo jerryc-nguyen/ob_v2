@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/comments/service"
 	"ob_v2/api/internal/platform/apperr"
 	"ob_v2/api/internal/platform/httpkit"
@@ -14,6 +15,7 @@ import (
 
 type CommentService interface {
 	ListComments(ctx context.Context, input service.ListCommentsInput) (service.ListCommentsResult, error)
+	SearchMentions(ctx context.Context, input service.SearchMentionsInput) ([]contracts.UserSummary, error)
 	CreateComment(ctx context.Context, input service.CreateCommentInput) (service.CommentHydrated, error)
 	UpdateComment(ctx context.Context, commentID int64, body string) (service.CommentHydrated, error)
 	DeleteComment(ctx context.Context, commentID int64) error
@@ -57,6 +59,36 @@ func (h *CommentHandler) ListComments(c *gin.Context) {
 		Meta:          res.Meta,
 		TotalComments: res.TotalComments,
 	}, "OK")
+}
+
+func (h *CommentHandler) SearchMentions(c *gin.Context) {
+	var q SearchMentionsQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		httpkit.Error(c, h.log, apperr.Validation("Tham số tìm kiếm không hợp lệ", err))
+		return
+	}
+
+	users, err := h.svc.SearchMentions(c.Request.Context(), service.SearchMentionsInput{
+		Query:           q.Query,
+		CommentableType: q.CommentableType,
+		CommentableID:   q.CommentableID,
+		Limit:           q.Limit,
+	})
+	if err != nil {
+		httpkit.Error(c, h.log, err)
+		return
+	}
+
+	items := make([]CommentUserDTO, 0, len(users))
+	for _, u := range users {
+		items = append(items, CommentUserDTO{
+			ID:        u.ID,
+			Name:      u.Name,
+			Slug:      u.Slug,
+			AvatarURL: u.AvatarURL,
+		})
+	}
+	httpkit.OK(c, MentionCandidatesResponse{Items: items}, "OK")
 }
 
 func (h *CommentHandler) CreateComment(c *gin.Context) {

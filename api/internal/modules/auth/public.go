@@ -58,6 +58,39 @@ func (r *PublicUserReader) GetBySlug(ctx context.Context, slug string) (contract
 	return toUserSummary(u), nil
 }
 
+func (r *PublicUserReader) SearchByQuery(ctx context.Context, query string, limit int32) ([]contracts.UserSummary, error) {
+	if limit <= 0 || limit > 20 {
+		limit = 8
+	}
+	users, err := r.queries.SearchUsersByQuery(ctx, gen.SearchUsersByQueryParams{
+		Query:      query,
+		LimitCount: limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]contracts.UserSummary, 0, len(users))
+	for _, u := range users {
+		out = append(out, toUserSummary(u))
+	}
+	return out, nil
+}
+
+func (r *PublicUserReader) GetBySlugs(ctx context.Context, slugs []string) (map[string]contracts.UserSummary, error) {
+	if len(slugs) == 0 {
+		return map[string]contracts.UserSummary{}, nil
+	}
+	users, err := r.queries.GetUsersBySlugs(ctx, slugs)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]contracts.UserSummary, len(users))
+	for _, u := range users {
+		out[u.Slug] = toUserSummary(u)
+	}
+	return out, nil
+}
+
 func toUserSummary(u gen.User) contracts.UserSummary {
 	return contracts.UserSummary{
 		ID:                  u.ID,

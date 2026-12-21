@@ -13,6 +13,7 @@ type TxQuerierFn func(tx pgx.Tx) gen.Querier
 type CommentHydrated struct {
 	Comment   gen.Comment
 	User      *contracts.UserSummary
+	Mentions  []contracts.UserSummary
 	VotedByMe bool
 	IsEdited  bool
 }
@@ -26,7 +27,7 @@ type Service struct {
 	queries       gen.Querier
 	withTxQueries TxQuerierFn
 	txMgr         db.TxManager
-	userReader    contracts.UserReader
+	userReader    contracts.UserMentionReader
 	targetHooks   map[string]contracts.CommentTargetHook
 }
 
@@ -34,7 +35,7 @@ func New(
 	queries gen.Querier,
 	withTxQueries TxQuerierFn,
 	txMgr db.TxManager,
-	userReader contracts.UserReader,
+	userReader contracts.UserMentionReader,
 	targetHooks map[string]contracts.CommentTargetHook,
 ) *Service {
 	hooks := make(map[string]contracts.CommentTargetHook, len(targetHooks))

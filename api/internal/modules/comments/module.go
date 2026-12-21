@@ -17,7 +17,7 @@ import (
 type Deps struct {
 	Pool        *pgxpool.Pool
 	TxManager   db.TxManager
-	UserReader  contracts.UserReader
+	UserReader  contracts.UserMentionReader
 	TargetHooks map[string]contracts.CommentTargetHook
 	Logger      *slog.Logger
 }
