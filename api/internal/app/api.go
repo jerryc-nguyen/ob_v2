@@ -19,9 +19,14 @@ import (
 	"ob_v2/api/internal/platform/middleware"
 	"ob_v2/api/internal/platform/queue"
 	"ob_v2/api/internal/platform/sanitizer"
+	"ob_v2/api/pkg/devlog"
 )
 
 func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.Engine, error) {
+	return NewRouterWithDevLog(cfg, pool, log, nil)
+}
+
+func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, dl *devlog.Logger) (*gin.Engine, error) {
 	riverClient, err := queue.NewInsertOnlyClient(pool)
 	if err != nil {
 		return nil, err
@@ -78,10 +83,14 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 	})
 
 	r := gin.New()
+	reqLogger := middleware.SlogLogger(log)
+	if dl != nil {
+		reqLogger = dl.GinMiddleware()
+	}
 	r.Use(
 		middleware.RequestID(),
 		middleware.Recovery(log),
-		middleware.SlogLogger(log),
+		reqLogger,
 		middleware.CORS(cfg.AllowedOrigins),
 	)
 

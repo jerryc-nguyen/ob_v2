@@ -10,10 +10,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"ob_v2/api/internal/app"
 	"ob_v2/api/internal/config"
 	"ob_v2/api/internal/platform/db"
 	"ob_v2/api/internal/platform/logger"
+	"ob_v2/api/pkg/devlog"
 )
 
 func main() {
@@ -26,14 +29,30 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := db.NewPool(ctx, cfg)
+	var (
+		dl     *devlog.Logger
+		tracer pgx.QueryTracer
+	)
+	if cfg.AppEnv == "development" {
+		var closeLog func() error
+		dl, closeLog = devlog.New(devlog.Config{
+			LogFilePath:    "log/development.log",
+			SlowQueryLimit: 100 * time.Millisecond,
+			RedactKeys:     []string{"token", "access_token", "id_token", "password", "secret"},
+			SkipPaths:      []string{"/up"},
+		})
+		defer func() { _ = closeLog() }()
+		tracer = dl.PgxTracer()
+	}
+
+	pool, err := db.NewPoolWithTracer(ctx, cfg, tracer)
 	if err != nil {
 		appLog.Error("connect database", "error", err)
 		os.Exit(1)
 	}
 	defer pool.Close()
 
-	router, err := app.NewRouter(cfg, pool, appLog)
+	router, err := app.NewRouterWithDevLog(cfg, pool, appLog, dl)
 	if err != nil {
 		appLog.Error("init router", "error", err)
 		os.Exit(1)
