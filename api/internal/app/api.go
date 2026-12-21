@@ -12,6 +12,7 @@ import (
 	"ob_v2/api/internal/config"
 	"ob_v2/api/internal/modules/auth"
 	"ob_v2/api/internal/modules/books"
+	"ob_v2/api/internal/modules/collections"
 	"ob_v2/api/internal/platform/db"
 	"ob_v2/api/internal/platform/middleware"
 	"ob_v2/api/internal/platform/queue"
@@ -44,6 +45,14 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 		Sanitizer:  san,
 		Logger:     log,
 	})
+	collectionsMod := collections.New(collections.Deps{
+		Pool:       pool,
+		TxManager:  txMgr,
+		UserReader: authMod.PublicReader(),
+		BookReader: booksMod.PublicReader(),
+		Logger:     log,
+	})
+	booksMod.SetCollectionReader(collectionsMod.PublicReader())
 
 	r := gin.New()
 	r.Use(
@@ -69,6 +78,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 	v1 := r.Group("/api/v1")
 	authMod.RegisterRoutes(v1)
 	booksMod.RegisterRoutes(v1, authMod.TokenVerifier())
+	collectionsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 
 	return r, nil
 }

@@ -50,3 +50,7 @@ func (m *Module) RegisterRoutes(v1 *gin.RouterGroup, verifier contracts.TokenVer
 func (m *Module) PublicReader() contracts.BookReader {
 	return m.public
 }
+
+func (m *Module) SetCollectionReader(cr contracts.CollectionReader) {
+	m.bookHandler.SetCollectionReader(cr)
+}

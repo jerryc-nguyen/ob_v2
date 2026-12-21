@@ -31,7 +31,7 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 
-	_, err = pool.Exec(ctx, "TRUNCATE TABLE user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
+	_, err = pool.Exec(ctx, "TRUNCATE TABLE collection_books, collections, user_books, book_attachments, books, oauth_accounts, users RESTART IDENTITY CASCADE")
 	require.NoError(t, err)
 
 	cfg := config.Config{
@@ -106,4 +106,26 @@ func TestAPIRouter_HealthAndDevLoginProfileFlow(t *testing.T) {
 	wDetail := httptest.NewRecorder()
 	router.ServeHTTP(wDetail, httptest.NewRequest(http.MethodGet, "/api/v1/books/"+bookResp.Data.ProductKey, nil))
 	require.Equal(t, http.StatusOK, wDetail.Code)
+
+	// POST /api/v1/collections -> POST /api/v1/collections/:slug/toggle_book
+	wCol := httptest.NewRecorder()
+	reqCol := httptest.NewRequest(http.MethodPost, "/api/v1/collections", bytes.NewBufferString(`{"name":"Go Shelf"}`))
+	reqCol.Header.Set("Content-Type", "application/json")
+	reqCol.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
+	router.ServeHTTP(wCol, reqCol)
+	require.Equal(t, http.StatusCreated, wCol.Code)
+
+	var colResp struct {
+		Data struct {
+			Slug string `json:"slug"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wCol.Body.Bytes(), &colResp))
+
+	wToggle := httptest.NewRecorder()
+	reqToggle := httptest.NewRequest(http.MethodPost, "/api/v1/collections/"+colResp.Data.Slug+"/toggle_book", bytes.NewBufferString(`{"book_id":1}`))
+	reqToggle.Header.Set("Content-Type", "application/json")
+	reqToggle.Header.Set("Authorization", "Bearer "+loginResp.Data.Token)
+	router.ServeHTTP(wToggle, reqToggle)
+	require.Equal(t, http.StatusOK, wToggle.Code)
 }

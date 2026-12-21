@@ -33,6 +33,17 @@ linters:
               desc: "Use internal/contracts or River events instead of importing another module"
             - pkg: "ob_v2/api/internal/modules/search"
               desc: "Use internal/contracts or River events instead of importing another module"
+        no-cross-module-collections:
+          files: ["**/internal/modules/collections/**"]
+          deny:
+            - pkg: "ob_v2/api/internal/modules/auth"
+              desc: "Use internal/contracts or River events instead of importing another module"
+            - pkg: "ob_v2/api/internal/modules/books"
+              desc: "Use internal/contracts or River events instead of importing another module"
+            - pkg: "ob_v2/api/internal/modules/reviews"
+              desc: "Use internal/contracts or River events instead of importing another module"
+            - pkg: "ob_v2/api/internal/modules/search"
+              desc: "Use internal/contracts or River events instead of importing another module"
         handler-no-direct-store:
           files: ["**/internal/modules/*/handler/**"]
           deny:

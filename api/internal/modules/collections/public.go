@@ -1,0 +1,40 @@
+package collections
+
+import (
+	"context"
+
+	"ob_v2/api/internal/contracts"
+	"ob_v2/api/internal/modules/collections/store/gen"
+)
+
+type PublicCollectionReader struct {
+	queries gen.Querier
+}
+
+func NewPublicCollectionReader(queries gen.Querier) *PublicCollectionReader {
+	return &PublicCollectionReader{queries: queries}
+}
+
+func (r *PublicCollectionReader) ListByBookID(ctx context.Context, bookID int64, limit int32) ([]contracts.CollectionSummary, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	rows, err := r.queries.ListCollectionsByBookID(ctx, gen.ListCollectionsByBookIDParams{
+		BookID: bookID,
+		Limit:  limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]contracts.CollectionSummary, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, contracts.CollectionSummary{
+			ID:         c.ID,
+			Name:       c.Name,
+			Slug:       c.Slug,
+			BooksCount: c.BooksCount,
+		})
+	}
+	return out, nil
+}

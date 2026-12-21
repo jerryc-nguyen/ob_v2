@@ -32,6 +32,29 @@ type BookAttachment struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Collection struct {
+	ID             int64
+	OwnerID        int64
+	Name           string
+	Slug           string
+	Description    string
+	BannerUrl      string
+	CollectionType string
+	IsDefault      bool
+	BooksCount     int32
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type CollectionBook struct {
+	ID           int64
+	CollectionID int64
+	BookID       int64
+	VotesCount   int32
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type OauthAccount struct {
 	ID          int64
 	UserID      int64

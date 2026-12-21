@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/books/service"
 	"ob_v2/api/internal/platform/apperr"
 	"ob_v2/api/internal/platform/httpkit"
@@ -19,13 +20,18 @@ type BookService interface {
 }
 
 type BookHandler struct {
-	svc BookService
-	san *sanitizer.Sanitizer
-	log *slog.Logger
+	svc              BookService
+	collectionReader contracts.CollectionReader
+	san              *sanitizer.Sanitizer
+	log              *slog.Logger
 }
 
 func NewBookHandler(svc BookService, san *sanitizer.Sanitizer, log *slog.Logger) *BookHandler {
 	return &BookHandler{svc: svc, san: san, log: log}
+}
+
+func (h *BookHandler) SetCollectionReader(cr contracts.CollectionReader) {
+	h.collectionReader = cr
 }
 
 func (h *BookHandler) List(c *gin.Context) {
@@ -55,10 +61,24 @@ func (h *BookHandler) Detail(c *gin.Context) {
 		return
 	}
 
+	cols := []CollectionSummaryDTO{}
+	if h.collectionReader != nil {
+		if summaries, cErr := h.collectionReader.ListByBookID(c.Request.Context(), item.BookID, 10); cErr == nil {
+			for _, cs := range summaries {
+				cols = append(cols, CollectionSummaryDTO{
+					ID:         cs.ID,
+					Name:       cs.Name,
+					Slug:       cs.Slug,
+					BooksCount: cs.BooksCount,
+				})
+			}
+		}
+	}
+
 	httpkit.OK(c, BookDetailDTO{
 		BookDTO:      toBookDTO(item, h.san),
 		ReviewsCount: 0,
-		Collections:  []CollectionSummaryDTO{},
+		Collections:  cols,
 	}, "OK")
 }
 
