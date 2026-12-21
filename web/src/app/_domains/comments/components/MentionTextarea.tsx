@@ -78,8 +78,7 @@ export function MentionTextarea({
         control: cn(
           "relative w-full text-[15px] leading-[1.6] font-sans text-[#242424]",
           minHeightClass,
-          !borderless &&
-            "rounded-lg border border-[#E6E6E6] bg-white focus-within:border-[#242424] transition-colors"
+          !borderless && "rounded-lg border border-[#E6E6E6] bg-white"
         ),
         highlighter: cn(
           "pointer-events-none whitespace-pre-wrap break-words text-transparent",
@@ -87,7 +86,7 @@ export function MentionTextarea({
           borderless ? "px-0 py-1" : "px-3.5 py-2.5"
         ),
         input: cn(
-          "w-full h-full resize-none bg-transparent text-[#242424] placeholder:text-[#999999] focus:outline-none",
+          "w-full h-full resize-none border-0 bg-transparent text-[#242424] placeholder:text-[#999999] outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0",
           minHeightClass,
           borderless ? "px-0 py-1" : "px-3.5 py-2.5"
         ),
