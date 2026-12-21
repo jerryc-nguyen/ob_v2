@@ -34,19 +34,13 @@ func main() {
 		tracer pgx.QueryTracer
 	)
 	if cfg.LogLevel == "debug" {
-		logFile := ""
-		noColor := true
-		if cfg.AppEnv == "development" {
-			logFile = "log/development.log"
-			noColor = false
-		}
 		var closeLog func() error
 		dl, closeLog = devlog.New(devlog.Config{
-			LogFilePath:    logFile,
-			SlowQueryLimit: 100 * time.Millisecond,
-			RedactKeys:     []string{"token", "access_token", "id_token", "password", "secret"},
-			SkipPaths:      []string{"/up"},
-			NoColor:        noColor,
+			LogFilePath:    cfg.DevLog.LogFile,
+			SlowQueryLimit: cfg.DevLog.SlowQueryLimit(),
+			RedactKeys:     cfg.DevLog.RedactKeys,
+			SkipPaths:      cfg.DevLog.SkipPaths,
+			NoColor:        cfg.DevLog.NoColor,
 		})
 		defer func() { _ = closeLog() }()
 		tracer = dl.PgxTracer()

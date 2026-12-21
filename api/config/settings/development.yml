@@ -1,0 +1,7 @@
+http_addr: ":3001"
+log_level: "debug"
+
+devlog:
+  slow_query_ms: 100
+  log_file: "log/development.log"
+  no_color: false
