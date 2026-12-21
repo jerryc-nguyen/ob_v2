@@ -5,9 +5,8 @@ import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronDown,
-  ChevronUp,
-  CornerDownRight,
+  MessageCircle,
+  MoreHorizontal,
   Pencil,
   ThumbsUp,
   Trash2,
@@ -62,6 +61,9 @@ interface CommentRowProps {
   commentableType: string;
   commentableId: number;
   isReply?: boolean;
+  repliesCount?: number;
+  repliesExpanded?: boolean;
+  onToggleReplies?: () => void;
   onReplyClick: (target: CommentItem) => void;
   onEditSave: (id: number, body: string) => Promise<void>;
   onDeleteRequest: (item: CommentItem) => void;
@@ -73,6 +75,9 @@ const CommentRow = observer(function CommentRow({
   commentableType,
   commentableId,
   isReply = false,
+  repliesCount = 0,
+  repliesExpanded = true,
+  onToggleReplies,
   onReplyClick,
   onEditSave,
   onDeleteRequest,
@@ -81,9 +86,11 @@ const CommentRow = observer(function CommentRow({
   const [editing, setEditing] = React.useState(false);
   const [editBody, setEditBody] = React.useState(item.comment);
   const [saving, setSaving] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [voted, setVoted] = React.useState(Boolean(item.voted_by_me));
   const [votesCount, setVotesCount] = React.useState(item.cached_votes_up);
   const [voting, setVoting] = React.useState(false);
+  const menuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setEditBody(item.comment);
@@ -93,6 +100,17 @@ const CommentRow = observer(function CommentRow({
     setVoted(Boolean(item.voted_by_me));
     setVotesCount(item.cached_votes_up);
   }, [item.voted_by_me, item.cached_votes_up]);
+
+  React.useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [menuOpen]);
 
   const isOwner = Boolean(
     authStore.currentUser && item.user && authStore.currentUser.id === item.user.id
@@ -128,41 +146,77 @@ const CommentRow = observer(function CommentRow({
   };
 
   return (
-    <div className="group">
-      {/* Author + timestamp header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Link href={`/users/${item.user?.slug || item.user?.id || ""}`}>
+    <div>
+      {/* Medium-style 2-line author header + right overflow menu */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link href={`/users/${item.user?.slug || item.user?.id || ""}`} className="shrink-0">
             <Avatar
               src={item.user?.avatar_url}
               fallback={item.user?.name || "U"}
-              className={isReply ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-xs"}
+              className={isReply ? "h-8 w-8 text-xs" : "h-9 w-9 text-xs"}
             />
           </Link>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 text-xs">
-              <Link
-                href={`/users/${item.user?.slug || item.user?.id || ""}`}
-                className="font-medium text-[#242424] hover:underline underline-offset-2 truncate"
-              >
-                {item.user?.name || "Độc giả"}
-              </Link>
-              <span className="text-[#6B6B6B]">·</span>
-              <time dateTime={item.created_at} className="text-[#6B6B6B]">
-                {formatRelativeTime(item.created_at)}
-              </time>
+          <div className="min-w-0 leading-tight">
+            <Link
+              href={`/users/${item.user?.slug || item.user?.id || ""}`}
+              className="block truncate text-sm font-medium text-[#242424] hover:underline underline-offset-2"
+            >
+              {item.user?.name || "Độc giả"}
+            </Link>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#6B6B6B]">
+              <time dateTime={item.created_at}>{formatRelativeTime(item.created_at)}</time>
               {item.is_edited && (
-                <span className="text-[11px] italic text-[#999999]">(đã chỉnh sửa)</span>
+                <span className="text-xs italic text-[#999999]">(đã chỉnh sửa)</span>
               )}
             </div>
           </div>
         </div>
+
+        {isOwner && !editing && (
+          <div ref={menuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Tùy chọn bình luận"
+              className="rounded-full p-1.5 text-[#6B6B6B] transition-colors hover:bg-[#F2F2F2] hover:text-[#242424] cursor-pointer"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 top-8 z-30 w-36 rounded-xl border border-[#E6E6E6] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setEditing(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#242424] hover:bg-[#F9F9F9] cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-[#6B6B6B]" />
+                  <span>Sửa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeleteRequest(item);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Xóa</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Body or inline edit form */}
-      <div className={cn("mt-2", isReply ? "pl-9" : "pl-10")}>
+      {/* Full-width comment body aligned with avatar left edge (Medium style) */}
+      <div className="mt-3">
         {editing ? (
-          <div className="space-y-2.5">
+          <div className="rounded-lg bg-[#F2F2F2] focus-within:bg-[#F9F9F9] px-4 py-3 transition-colors space-y-2.5">
             <MentionTextarea
               value={editBody}
               onChange={setEditBody}
@@ -170,6 +224,7 @@ const CommentRow = observer(function CommentRow({
               commentableId={commentableId}
               ariaLabel="Chỉnh sửa bình luận"
               minHeightClass="min-h-[84px]"
+              borderless
               onSubmitShortcut={handleSave}
             />
             <div className="flex items-center justify-end gap-2">
@@ -181,6 +236,7 @@ const CommentRow = observer(function CommentRow({
                   setEditBody(item.comment);
                   setEditing(false);
                 }}
+                className="hover:bg-black/5"
               >
                 Hủy
               </Button>
@@ -198,54 +254,46 @@ const CommentRow = observer(function CommentRow({
           <CommentBody text={item.comment} />
         )}
 
-        {/* Action bar */}
+        {/* Medium-style clean action row: Like | Hide/Show replies | Reply (underlined) */}
         {!editing && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-[#6B6B6B]">
+          <div className="mt-3.5 flex flex-wrap items-center gap-5 text-[13px] text-[#6B6B6B]">
             <button
               type="button"
               onClick={handleVote}
               aria-pressed={voted}
               aria-label="Thích bình luận"
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-1 transition-colors cursor-pointer",
-                voted
-                  ? "bg-[#1A8917]/10 font-medium text-[#1A8917]"
-                  : "hover:bg-[#F2F2F2] hover:text-[#242424]"
+                "inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                voted ? "font-medium text-[#1A8917]" : "hover:text-[#242424]"
               )}
             >
-              <ThumbsUp className={cn("h-3.5 w-3.5", voted && "fill-current")} />
+              <ThumbsUp
+                className={cn("h-4 w-4", voted && "fill-current")}
+                strokeWidth={1.6}
+              />
               <span>{votesCount}</span>
             </button>
+
+            {!isReply && repliesCount > 0 && onToggleReplies && (
+              <button
+                type="button"
+                onClick={onToggleReplies}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#242424] cursor-pointer"
+              >
+                <MessageCircle className="h-4 w-4" strokeWidth={1.6} />
+                <span>
+                  {repliesExpanded ? "Ẩn phản hồi" : `${repliesCount} phản hồi`}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => onReplyClick(item)}
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-colors hover:bg-[#F2F2F2] hover:text-[#242424] cursor-pointer"
+              className="text-[#242424] underline underline-offset-4 decoration-[#242424]/70 hover:decoration-[#242424] transition-colors cursor-pointer"
             >
-              <CornerDownRight className="h-3.5 w-3.5" />
-              <span>Trả lời</span>
+              Trả lời
             </button>
-
-            {isOwner && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-colors hover:bg-[#F2F2F2] hover:text-[#242424] cursor-pointer"
-                >
-                  <Pencil className="h-3 w-3" />
-                  <span>Sửa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteRequest(item)}
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span>Xóa</span>
-                </button>
-              </>
-            )}
           </div>
         )}
       </div>
@@ -281,7 +329,7 @@ export const CommentThread = observer(function CommentThread({
   const [replyingRootId, setReplyingRootId] = React.useState<number | null>(null);
   const [replyText, setReplyText] = React.useState("");
   const [submittingReply, setSubmittingReply] = React.useState(false);
-  const [expandedThreads, setExpandedThreads] = React.useState<Record<number, boolean>>({});
+  const [collapsedThreads, setCollapsedThreads] = React.useState<Record<number, boolean>>({});
 
   // Delete confirmation dialog
   const [deleteTarget, setDeleteTarget] = React.useState<CommentItem | null>(null);
@@ -351,7 +399,7 @@ export const CommentThread = observer(function CommentThread({
     if (!requireAuth()) return;
     const rootId = target.parent_id ?? target.id;
     setReplyingRootId(rootId);
-    setExpandedThreads((prev) => ({ ...prev, [rootId]: true }));
+    setCollapsedThreads((prev) => ({ ...prev, [rootId]: false }));
     if (target.parent_id && target.user?.name && target.user?.slug) {
       setReplyText(`@[${target.user.name}](${target.user.slug}) `);
     } else {
@@ -376,7 +424,7 @@ export const CommentThread = observer(function CommentThread({
       if (res.status) {
         setReplyText("");
         setReplyingRootId(null);
-        setExpandedThreads((prev) => ({ ...prev, [replyingRootId]: true }));
+        setCollapsedThreads((prev) => ({ ...prev, [replyingRootId]: false }));
         invalidateAll();
       } else {
         toast.error(res.message || "Không thể gửi phản hồi");
@@ -436,7 +484,7 @@ export const CommentThread = observer(function CommentThread({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Header + Sort Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {showHeader ? (
@@ -549,12 +597,15 @@ export const CommentThread = observer(function CommentThread({
       {isLoading ? (
         <div className="space-y-6">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="space-y-2.5 border-b border-[#F2F2F2] pb-5">
-              <div className="flex items-center gap-2.5">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <Skeleton className="h-3.5 w-36" />
+            <div key={idx} className="space-y-3 border-b border-[#F2F2F2] pb-6">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-9 w-9 rounded-full" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
               </div>
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-14 w-full" />
             </div>
           ))}
         </div>
@@ -569,66 +620,52 @@ export const CommentThread = observer(function CommentThread({
         <div className="divide-y divide-[#F2F2F2]">
           {threads.map((thread) => {
             const replies = thread.replies || [];
-            const isExpanded = Boolean(expandedThreads[thread.id]);
-            const shouldCollapse = replies.length > 2 && !isExpanded;
-            const visibleReplies = shouldCollapse ? [] : replies;
+            const isCollapsed = Boolean(collapsedThreads[thread.id]);
+            const repliesExpanded = !isCollapsed;
 
             return (
-              <div key={thread.id} className="py-5 first:pt-2">
+              <div key={thread.id} className="py-6 first:pt-2">
                 <CommentRow
                   item={thread}
                   commentableType={commentableType}
                   commentableId={targetId}
+                  repliesCount={replies.length}
+                  repliesExpanded={repliesExpanded}
+                  onToggleReplies={() =>
+                    setCollapsedThreads((prev) => ({
+                      ...prev,
+                      [thread.id]: !isCollapsed,
+                    }))
+                  }
                   onReplyClick={handleStartReply}
                   onEditSave={handleEditSave}
                   onDeleteRequest={setDeleteTarget}
                   onVoteToggle={handleVoteToggle}
                 />
 
-                {/* 1-Level Replies Rail */}
-                {(replies.length > 0 || replyingRootId === thread.id) && (
-                  <div className="ml-4 mt-3.5 border-l-2 border-[#F2F2F2] pl-4 space-y-4">
-                    {replies.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedThreads((prev) => ({
-                            ...prev,
-                            [thread.id]: !isExpanded,
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#1A8917] hover:text-[#156D12] cursor-pointer"
-                      >
-                        {isExpanded ? (
-                          <>
-                            <ChevronUp className="h-3.5 w-3.5" />
-                            <span>Ẩn phản hồi</span>
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown className="h-3.5 w-3.5" />
-                            <span>Xem {replies.length} phản hồi</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-
-                    {visibleReplies.map((reply) => (
-                      <CommentRow
-                        key={reply.id}
-                        item={reply}
-                        commentableType={commentableType}
-                        commentableId={targetId}
-                        isReply
-                        onReplyClick={handleStartReply}
-                        onEditSave={handleEditSave}
-                        onDeleteRequest={setDeleteTarget}
-                        onVoteToggle={handleVoteToggle}
-                      />
-                    ))}
+                {/* Medium-style 1-Level Replies Rail */}
+                {((replies.length > 0 && repliesExpanded) || replyingRootId === thread.id) && (
+                  <div className="ml-3 mt-5 border-l-2 border-[#E6E6E6] pl-5 space-y-6">
+                    {repliesExpanded &&
+                      replies.map((reply) => (
+                        <CommentRow
+                          key={reply.id}
+                          item={reply}
+                          commentableType={commentableType}
+                          commentableId={targetId}
+                          isReply
+                          onReplyClick={handleStartReply}
+                          onEditSave={handleEditSave}
+                          onDeleteRequest={setDeleteTarget}
+                          onVoteToggle={handleVoteToggle}
+                        />
+                      ))}
 
                     {replyingRootId === thread.id && (
-                      <form onSubmit={handleCreateReply} className="space-y-2 pt-1">
+                      <form
+                        onSubmit={handleCreateReply}
+                        className="rounded-lg bg-[#F2F2F2] focus-within:bg-[#F9F9F9] px-4 py-3 transition-colors space-y-2.5"
+                      >
                         <MentionTextarea
                           autoFocus
                           value={replyText}
@@ -638,6 +675,7 @@ export const CommentThread = observer(function CommentThread({
                           placeholder="Viết phản hồi của bạn... (gõ @ để nhắc ai đó)"
                           ariaLabel="Viết phản hồi"
                           minHeightClass="min-h-[72px]"
+                          borderless
                           onSubmitShortcut={() => handleCreateReply()}
                         />
                         <div className="flex items-center justify-end gap-2">
@@ -649,6 +687,7 @@ export const CommentThread = observer(function CommentThread({
                               setReplyText("");
                               setReplyingRootId(null);
                             }}
+                            className="hover:bg-black/5"
                           >
                             Hủy
                           </Button>
@@ -656,6 +695,7 @@ export const CommentThread = observer(function CommentThread({
                             type="submit"
                             size="sm"
                             disabled={submittingReply || !replyText.trim()}
+                            className="disabled:bg-[#B3B3B3] disabled:text-white disabled:opacity-100"
                           >
                             {submittingReply ? "Đang gửi..." : "Gửi phản hồi"}
                           </Button>

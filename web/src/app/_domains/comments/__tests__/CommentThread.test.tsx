@@ -123,7 +123,8 @@ describe("CommentThread (@domain/comments)", () => {
       });
     });
 
-    // Inline edit own comment (id=10)
+    // Inline edit own comment (id=10) via Medium ··· overflow menu
+    fireEvent.click(screen.getByRole("button", { name: "Tùy chọn bình luận" }));
     fireEvent.click(screen.getByRole("button", { name: /Sửa/i }));
     const editInput = screen.getByLabelText("Chỉnh sửa bình luận");
     fireEvent.change(editInput, { target: { value: "Bài viết cực kỳ hay!" } });
@@ -133,7 +134,8 @@ describe("CommentThread (@domain/comments)", () => {
       expect(updateSpy).toHaveBeenCalledWith(10, "Bài viết cực kỳ hay!");
     });
 
-    // Delete via Radix confirmation dialog
+    // Delete via ··· overflow menu + Radix confirmation dialog
+    fireEvent.click(screen.getByRole("button", { name: "Tùy chọn bình luận" }));
     fireEvent.click(screen.getByRole("button", { name: /Xóa/i }));
     expect(screen.getByText("Xóa bình luận?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Xóa bình luận" }));
