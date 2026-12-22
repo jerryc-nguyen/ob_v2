@@ -46,15 +46,17 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ token: savedToken });
     try {
       const res = await authApi.getProfile();
+      if (get().token !== savedToken) return;
       if (res.status && res.data) {
         set({
           currentUser: res.data,
-          isAuthenticated: Boolean(savedToken && res.data),
+          isAuthenticated: Boolean(get().token && res.data),
         });
       } else {
         get().logout();
       }
     } catch {
+      if (get().token !== savedToken) return;
       get().logout();
     }
   },

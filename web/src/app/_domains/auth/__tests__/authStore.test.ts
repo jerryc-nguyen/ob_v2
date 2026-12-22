@@ -89,4 +89,29 @@ describe("useAuthStore", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe("dev-jwt");
   });
+
+  it("hydrate ignores stale response if logout or setSession ran while in flight", async () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, "old-jwt");
+    let resolveProfile!: (val: { status: boolean; code: number; data: typeof sampleUser; message: string }) => void;
+    vi.spyOn(authApi, "getProfile").mockReturnValue(
+      new Promise((resolve) => {
+        resolveProfile = resolve;
+      })
+    );
+
+    const hydratePromise = useAuthStore.getState().hydrate();
+    useAuthStore.getState().logout();
+
+    resolveProfile({
+      status: true,
+      code: 200,
+      data: sampleUser,
+      message: "ok",
+    });
+    await hydratePromise;
+
+    expect(useAuthStore.getState().token).toBeNull();
+    expect(useAuthStore.getState().currentUser).toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
 });
