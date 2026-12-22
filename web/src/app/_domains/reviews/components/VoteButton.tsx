@@ -1,15 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { observer } from "mobx-react-lite";
 import { ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
-import { useRootStore } from "@shared/stores/StoreProvider";
-import { authStore } from "@domain/auth";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore } from "@domain/auth";
 import { cn } from "@shared/utils/cn";
 import { reviewsApi } from "../apis";
 
-export const VoteButton = observer(function VoteButton({
+export function VoteButton({
   votableType,
   votableId,
   initialCount,
@@ -18,13 +17,12 @@ export const VoteButton = observer(function VoteButton({
   votableId: number;
   initialCount: number;
 }) {
-  const rootStore = useRootStore();
   const [count, setCount] = React.useState(initialCount);
   const [voted, setVoted] = React.useState(false);
 
   const handleVote = async () => {
-    if (!authStore.isAuthenticated) {
-      rootStore.openLoginModal();
+    if (!useAuthStore.getState().isAuthenticated) {
+      useAppStore.getState().openLoginModal();
       return;
     }
     try {
@@ -54,4 +52,4 @@ export const VoteButton = observer(function VoteButton({
       <span>{count}</span>
     </button>
   );
-});
+}

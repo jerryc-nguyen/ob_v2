@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { authStore } from "@domain/auth";
+import { useAuthStore } from "@domain/auth";
 import { commentsApi } from "../apis";
 import { CommentThread } from "../components/CommentThread";
 
@@ -49,7 +49,7 @@ const sampleListResponse = {
 describe("CommentThread (@domain/comments)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    authStore.setSession("tok", {
+    useAuthStore.getState().setSession("tok", {
       id: 1,
       slug: "minh-anh",
       email: "minh@obook.vn",
