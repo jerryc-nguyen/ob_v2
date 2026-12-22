@@ -1,91 +1,98 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { create } from "zustand";
 import { TOKEN_STORAGE_KEY } from "@shared/api/axiosClient";
+import type { ApiResponse } from "@shared/types/api";
 import { authApi } from "../apis";
-import type { UserProfile } from "../types";
+import type { AuthSessionResponse, UserProfile } from "../types";
 
-export class AuthStore {
-  currentUser: UserProfile | null = null;
-  token: string | null = null;
-  loading = false;
+export interface AuthState {
+  currentUser: UserProfile | null;
+  token: string | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  setSession: (token: string, user: UserProfile) => void;
+  hydrate: () => Promise<void>;
+  devLogin: (email: string, name?: string) => Promise<ApiResponse<AuthSessionResponse>>;
+  oauthLogin: (payload: {
+    provider: string;
+    uid: string;
+    email?: string;
+    name?: string;
+    avatar?: string;
+  }) => Promise<ApiResponse<AuthSessionResponse>>;
+  logout: () => void;
+}
 
-  constructor() {
-    makeAutoObservable(this);
-  }
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  currentUser: null,
+  token: null,
+  loading: false,
+  isAuthenticated: false,
 
-  get isAuthenticated(): boolean {
-    return Boolean(this.token && this.currentUser);
-  }
-
-  setSession = (token: string, user: UserProfile) => {
-    this.token = token;
-    this.currentUser = user;
+  setSession: (token, user) => {
+    set({
+      token,
+      currentUser: user,
+      isAuthenticated: Boolean(token && user),
+    });
     if (typeof window !== "undefined") {
       localStorage.setItem(TOKEN_STORAGE_KEY, token);
     }
-  };
+  },
 
-  hydrate = async () => {
+  hydrate: async () => {
     if (typeof window === "undefined") return;
     const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (!savedToken) return;
-    this.token = savedToken;
+    set({ token: savedToken });
     try {
       const res = await authApi.getProfile();
-      runInAction(() => {
-        if (res.status && res.data) {
-          this.currentUser = res.data;
-        } else {
-          this.logout();
-        }
-      });
+      if (res.status && res.data) {
+        set({
+          currentUser: res.data,
+          isAuthenticated: Boolean(savedToken && res.data),
+        });
+      } else {
+        get().logout();
+      }
     } catch {
-      runInAction(() => {
-        this.logout();
-      });
+      get().logout();
     }
-  };
+  },
 
-  devLogin = async (email: string, name?: string) => {
-    this.loading = true;
+  devLogin: async (email, name) => {
+    set({ loading: true });
     try {
       const res = await authApi.devLogin(email, name);
-      runInAction(() => {
-        if (res.status && res.data) {
-          this.setSession(res.data.token, res.data.user);
-        }
-      });
+      if (res.status && res.data) {
+        get().setSession(res.data.token, res.data.user);
+      }
       return res;
     } finally {
-      runInAction(() => {
-        this.loading = false;
-      });
+      set({ loading: false });
     }
-  };
+  },
 
-  oauthLogin = async (payload: { provider: string; uid: string; email?: string; name?: string; avatar?: string }) => {
-    this.loading = true;
+  oauthLogin: async (payload) => {
+    set({ loading: true });
     try {
       const res = await authApi.oauthLogin(payload);
-      runInAction(() => {
-        if (res.status && res.data) {
-          this.setSession(res.data.token, res.data.user);
-        }
-      });
+      if (res.status && res.data) {
+        get().setSession(res.data.token, res.data.user);
+      }
       return res;
     } finally {
-      runInAction(() => {
-        this.loading = false;
-      });
+      set({ loading: false });
     }
-  };
+  },
 
-  logout = () => {
-    this.token = null;
-    this.currentUser = null;
+  logout: () => {
+    set({
+      token: null,
+      currentUser: null,
+      isAuthenticated: false,
+    });
     if (typeof window !== "undefined") {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
-  };
-}
-
-export const authStore = new AuthStore();
+  },
+}));
