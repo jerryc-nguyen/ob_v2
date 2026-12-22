@@ -1,21 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookPlus, PenLine, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
 import { Badge } from "@components/ui/badge";
 import { Skeleton } from "@components/ui/skeleton";
-import { useRootStore } from "@shared/stores/StoreProvider";
-import { authStore } from "@domain/auth";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore } from "@domain/auth";
 import { BookCoverImage, BookDescription, booksApi, useBookDetail } from "@domain/books";
 import { ReviewCard, useBookReviews } from "@domain/reviews";
 import { ShelfSelector } from "@domain/collections";
 
-export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug: string }) {
-  const rootStore = useRootStore();
+export function BookDetailPage({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
   const { data: bookRes, isLoading } = useBookDetail(slug);
   const { data: reviewsRes } = useBookReviews(slug);
@@ -42,8 +40,8 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
   }
 
   const handleAddToLibrary = async () => {
-    if (!authStore.isAuthenticated) {
-      rootStore.openLoginModal();
+    if (!useAuthStore.getState().isAuthenticated) {
+      useAppStore.getState().openLoginModal();
       return;
     }
     try {
@@ -175,4 +173,4 @@ export const BookDetailPage = observer(function BookDetailPage({ slug }: { slug:
       </section>
     </div>
   );
-});
+}

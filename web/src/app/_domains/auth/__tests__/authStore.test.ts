@@ -46,6 +46,7 @@ describe("useAuthStore", () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, "saved-jwt");
     vi.spyOn(authApi, "getProfile").mockResolvedValue({
       status: true,
+      code: 200,
       data: sampleUser,
       message: "ok",
     });
@@ -78,6 +79,7 @@ describe("useAuthStore", () => {
 
     vi.spyOn(authApi, "devLogin").mockResolvedValue({
       status: true,
+      code: 200,
       data: { token: "dev-jwt", user: sampleUser },
       message: "ok",
     });

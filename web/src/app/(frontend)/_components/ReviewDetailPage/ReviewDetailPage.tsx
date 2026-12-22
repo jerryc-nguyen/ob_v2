@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { observer } from "mobx-react-lite";
 import { ArrowLeft, MessageCircle, PenLine, Star } from "lucide-react";
 import { Avatar } from "@components/ui/avatar";
 import { Button } from "@components/ui/button";
 import { Skeleton } from "@components/ui/skeleton";
-import { authStore } from "@domain/auth";
+import { useAuthStore } from "@domain/auth";
 import { BookCoverImage } from "@domain/books";
 import { CommentThread } from "@domain/comments";
 import {
@@ -22,7 +21,8 @@ function estimateReadingMinutes(html: string): number {
   return Math.max(1, Math.ceil(words / 200));
 }
 
-export const ReviewDetailPage = observer(function ReviewDetailPage({ id }: { id: number }) {
+export function ReviewDetailPage({ id }: { id: number }) {
+  const currentUser = useAuthStore((s) => s.currentUser);
   const { data, isLoading } = useReviewDetail(id);
 
   if (isLoading) {
@@ -72,7 +72,7 @@ export const ReviewDetailPage = observer(function ReviewDetailPage({ id }: { id:
 
   const headline = review.title?.trim() || (review.book ? `Cảm nhận về ${review.book.name}` : "Bài viết review");
   const isOwner = Boolean(
-    authStore.currentUser && review.user && authStore.currentUser.id === review.user.id
+    currentUser && review.user && currentUser.id === review.user.id
   );
   const commentsCount = review.comments_count || review.comments.length;
 
@@ -202,4 +202,4 @@ export const ReviewDetailPage = observer(function ReviewDetailPage({ id }: { id:
       </section>
     </article>
   );
-});
+}

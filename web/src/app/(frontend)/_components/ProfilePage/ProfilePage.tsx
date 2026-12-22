@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { observer } from "mobx-react-lite";
 import { Plus } from "lucide-react";
 import { Avatar } from "@components/ui/avatar";
 import { Button } from "@components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/tabs";
 import { Skeleton } from "@components/ui/skeleton";
-import { authStore } from "@domain/auth";
+import { useAuthStore } from "@domain/auth";
 import { AddToLibraryModal, BookCard, useUserBooks } from "@domain/books";
 import { CollectionCard, useCollections } from "@domain/collections";
 import { ReviewCard, useFeeds } from "@domain/reviews";
 
-export const ProfilePage = observer(function ProfilePage({ slug }: { slug: string }) {
+export function ProfilePage({ slug }: { slug: string }) {
+  const currentUser = useAuthStore((s) => s.currentUser);
   const [tab, setTab] = React.useState<"library" | "collections" | "reviews">("library");
   const [addOpen, setAddOpen] = React.useState(false);
 
@@ -22,7 +22,7 @@ export const ProfilePage = observer(function ProfilePage({ slug }: { slug: strin
 
   const profileUser = booksRes?.data?.user;
   const isOwner = Boolean(
-    authStore.currentUser && profileUser && authStore.currentUser.id === profileUser.id
+    currentUser && profileUser && currentUser.id === profileUser.id
   );
 
   const books = booksRes?.data?.items || [];
@@ -159,4 +159,4 @@ export const ProfilePage = observer(function ProfilePage({ slug }: { slug: strin
       <AddToLibraryModal open={addOpen} onOpenChange={setAddOpen} />
     </div>
   );
-});
+}
