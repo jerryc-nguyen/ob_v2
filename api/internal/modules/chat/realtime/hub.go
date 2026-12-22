@@ -8,6 +8,12 @@ import (
 
 const clientBufferSize = 64
 
+type clientTarget struct {
+	userID   int64
+	clientID string
+	ch       chan Event
+}
+
 type Hub struct {
 	mu         sync.RWMutex
 	clients    map[int64]map[string]chan Event
@@ -35,37 +41,58 @@ func (h *Hub) Subscribe(userID int64) (string, <-chan Event, func()) {
 	h.mu.Unlock()
 
 	unsub := func() {
-		h.mu.Lock()
-		if userClients, ok := h.clients[userID]; ok {
-			if _, exists := userClients[clientID]; exists {
-				delete(userClients, clientID)
-				if len(userClients) == 0 {
-					delete(h.clients, userID)
-				}
-			}
-		}
-		h.mu.Unlock()
+		h.removeClient(userID, clientID)
 	}
 
 	return clientID, ch, unsub
 }
 
+func (h *Hub) removeClient(userID int64, clientID string) {
+	h.mu.Lock()
+	if userClients, ok := h.clients[userID]; ok {
+		if ch, exists := userClients[clientID]; exists {
+			delete(userClients, clientID)
+			close(ch)
+			if len(userClients) == 0 {
+				delete(h.clients, userID)
+			}
+		}
+	}
+	h.mu.Unlock()
+}
+
 func (h *Hub) PublishLocal(recipientIDs []int64, ev Event) {
 	h.mu.RLock()
-	targets := make([]chan Event, 0, len(recipientIDs))
+	targets := make([]clientTarget, 0, len(recipientIDs))
 	for _, uid := range recipientIDs {
-		for _, ch := range h.clients[uid] {
-			targets = append(targets, ch)
+		for cid, ch := range h.clients[uid] {
+			targets = append(targets, clientTarget{userID: uid, clientID: cid, ch: ch})
 		}
 	}
 	h.mu.RUnlock()
 
-	for _, ch := range targets {
-		select {
-		case ch <- ev:
-		default:
-			// Slow consumer: drop without blocking other recipients.
-		}
+	for _, t := range targets {
+		func(target clientTarget) {
+			h.mu.Lock()
+			userClients := h.clients[target.userID]
+			ch, exists := userClients[target.clientID]
+			if !exists {
+				h.mu.Unlock()
+				return
+			}
+			select {
+			case ch <- ev:
+				h.mu.Unlock()
+			default:
+				// Slow consumer: evict & close channel so client reconnects + catches up via after_id.
+				delete(userClients, target.clientID)
+				if len(userClients) == 0 {
+					delete(h.clients, target.userID)
+				}
+				close(ch)
+				h.mu.Unlock()
+			}
+		}(t)
 	}
 }
 

@@ -57,8 +57,15 @@ func parseQueryInt64(c *gin.Context, key string) int64 {
 
 func (h *ChatHandler) ListConversations(c *gin.Context) {
 	actor, _ := contracts.ActorFromContext(c.Request.Context())
+	var beforeAt *time.Time
+	if rawAt := c.Query("before_at"); rawAt != "" {
+		if parsed, err := time.Parse(time.RFC3339Nano, rawAt); err == nil {
+			beforeAt = &parsed
+		}
+	}
 	res, err := h.svc.ListConversations(c.Request.Context(), actor.UserID, service.ListConversationsInput{
 		Query:    c.Query("q"),
+		BeforeAt: beforeAt,
 		BeforeID: parseQueryInt64(c, "before_id"),
 		Limit:    int32(parseQueryInt64(c, "limit")),
 	})

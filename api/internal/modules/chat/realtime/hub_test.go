@@ -63,11 +63,15 @@ func TestHub_SlowConsumerDoesNotBlock(t *testing.T) {
 	defer unsubSlow()
 	defer unsubFast()
 
-	// Fill slow consumer buffer (64) without reading
+	// Fill slow consumer buffer (64) + 1 more -> slow channel closes without blocking
 	for i := 0; i < 80; i++ {
 		hub.PublishLocal([]int64{1}, Event{ID: "flood", Type: EventTyping, Data: json.RawMessage(`{}`)})
 	}
-	assert.Len(t, slowCh, clientBufferSize)
+	_, open := <-slowCh
+	for open {
+		_, open = <-slowCh
+	}
+	assert.False(t, open)
 
 	// Fast consumer on user 2 still receives immediately
 	hub.PublishLocal([]int64{2}, Event{ID: "fast-evt", Type: EventMessageCreated, Data: json.RawMessage(`{}`)})

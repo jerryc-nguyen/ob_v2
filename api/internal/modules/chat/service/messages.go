@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html"
 	"strings"
 	"unicode/utf8"
 
@@ -92,7 +93,7 @@ func (s *Service) SendMessage(ctx context.Context, actorID, conversationID int64
 		return SendMessageResult{}, err
 	}
 
-	cleanBody := strings.TrimSpace(s.sanitizer.StripAll(input.Body))
+	cleanBody := strings.TrimSpace(html.UnescapeString(s.sanitizer.StripAll(input.Body)))
 	runeCount := utf8.RuneCountInString(cleanBody)
 	if runeCount == 0 || runeCount > 4000 {
 		return SendMessageResult{}, &apperr.AppError{
@@ -153,7 +154,9 @@ func (s *Service) SendMessage(ctx context.Context, actorID, conversationID int64
 		if err := q.UpdateConversationLastMessage(ctx, conversationID, &msg.ID, preview, &msg.CreatedAt); err != nil {
 			return err
 		}
-		_, _ = q.MarkConversationRead(ctx, conversationID, actorID, msg.ID)
+		if _, err := q.MarkConversationRead(ctx, conversationID, actorID, msg.ID); err != nil {
+			return err
+		}
 		return nil
 	})
 	if err != nil {
@@ -199,6 +202,7 @@ func (s *Service) DeleteMessage(ctx context.Context, actorID, conversationID, me
 		}
 		return MessageView{}, err
 	}
+	_ = s.queries.UpdateConversationLastMessage(ctx, conversationID, &deleted.ID, "Message deleted", &deleted.CreatedAt)
 
 	members, _ := s.queries.ListActiveMemberUserIDs(ctx, conversationID)
 	s.publishEvent(ctx, nil, members, realtime.EventMessageDeleted, map[string]any{

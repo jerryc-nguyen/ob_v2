@@ -15,12 +15,14 @@ import (
 
 type ListConversationsInput struct {
 	Query    string
+	BeforeAt *time.Time
 	BeforeID int64
 	Limit    int32
 }
 
 type ListConversationsResult struct {
 	Items        []ConversationView `json:"items"`
+	NextBeforeAt *time.Time         `json:"next_before_at"`
 	NextBeforeID *int64             `json:"next_before_id"`
 	TotalUnread  int                `json:"total_unread"`
 }
@@ -37,22 +39,29 @@ func (s *Service) ListConversations(ctx context.Context, actorID int64, input Li
 		limit = 20
 	}
 
-	rows, err := s.queries.ListConversationsForUser(ctx, actorID, input.BeforeID, limit+1)
+	rows, err := s.queries.ListConversationsForUser(ctx, actorID, input.BeforeAt, input.BeforeID, limit+1)
 	if err != nil {
 		return ListConversationsResult{}, err
 	}
 
-	var nextBeforeID *int64
+	var (
+		nextBeforeID *int64
+		nextBeforeAt *time.Time
+	)
 	if int32(len(rows)) > limit {
-		last := rows[limit-1].ID
-		nextBeforeID = &last
+		last := rows[limit-1]
+		nextBeforeID = &last.ID
+		ts := last.CreatedAt
+		if last.LastMessageAt != nil {
+			ts = *last.LastMessageAt
+		}
+		nextBeforeAt = &ts
 		rows = rows[:limit]
 	}
 
 	now := time.Now()
 	needle := strings.ToLower(strings.TrimSpace(input.Query))
 	items := make([]ConversationView, 0, len(rows))
-	totalUnread := 0
 
 	for _, r := range rows {
 		var peer *UserBrief
@@ -85,9 +94,6 @@ func (s *Service) ListConversations(ctx context.Context, actorID int64, input Li
 		}
 
 		muted := r.MutedUntil != nil && r.MutedUntil.After(now)
-		if r.UnreadCount > 0 && !muted {
-			totalUnread++
-		}
 
 		items = append(items, ConversationView{
 			ID:                    r.ID,
@@ -105,10 +111,16 @@ func (s *Service) ListConversations(ctx context.Context, actorID int64, input Li
 		})
 	}
 
+	totalUnread, err := s.queries.CountTotalUnreadConversations(ctx, actorID)
+	if err != nil {
+		return ListConversationsResult{}, err
+	}
+
 	return ListConversationsResult{
 		Items:        items,
+		NextBeforeAt: nextBeforeAt,
 		NextBeforeID: nextBeforeID,
-		TotalUnread:  totalUnread,
+		TotalUnread:  int(totalUnread),
 	}, nil
 }
 
@@ -153,18 +165,31 @@ func (s *Service) GetOrCreateDirect(ctx context.Context, actorID, targetUserID i
 		return ConversationView{}, err
 	}
 
+	var (
+		muted        bool
+		peerLastRead int64
+	)
+	if peerMember, pmErr := s.queries.GetConversationMember(ctx, conv.ID, targetUserID); pmErr == nil {
+		peerLastRead = peerMember.LastReadMessageID
+	}
+	if myMember, mmErr := s.queries.GetConversationMember(ctx, conv.ID, actorID); mmErr == nil {
+		muted = myMember.MutedUntil != nil && myMember.MutedUntil.After(time.Now())
+	}
+
 	peer := toUserBrief(targetUser)
 	return ConversationView{
-		ID:                 conv.ID,
-		Kind:               conv.Kind,
-		Title:              peer.Name,
-		AvatarURL:          peer.AvatarURL,
-		Peer:               &peer,
-		LastMessageID:      conv.LastMessageID,
-		LastMessagePreview: conv.LastMessagePreview,
-		LastMessageAt:      conv.LastMessageAt,
-		UnreadCount:        0,
-		MembersCount:       conv.MembersCount,
+		ID:                    conv.ID,
+		Kind:                  conv.Kind,
+		Title:                 peer.Name,
+		AvatarURL:             peer.AvatarURL,
+		Peer:                  &peer,
+		LastMessageID:         conv.LastMessageID,
+		LastMessagePreview:    conv.LastMessagePreview,
+		LastMessageAt:         conv.LastMessageAt,
+		UnreadCount:           0,
+		Muted:                 muted,
+		PeerLastReadMessageID: peerLastRead,
+		MembersCount:          conv.MembersCount,
 	}, nil
 }
 
@@ -189,11 +214,11 @@ func (s *Service) MarkRead(ctx context.Context, actorID, conversationID, lastRea
 		"read_at":              time.Now().UTC(),
 	}, nil)
 
-	listRes, _ := s.ListConversations(ctx, actorID, ListConversationsInput{Limit: 50})
+	totalUnread, _ := s.queries.CountTotalUnreadConversations(ctx, actorID)
 	return MarkReadResult{
 		ConversationID:    conversationID,
 		LastReadMessageID: updatedID,
-		TotalUnread:       listRes.TotalUnread,
+		TotalUnread:       int(totalUnread),
 	}, nil
 }
 

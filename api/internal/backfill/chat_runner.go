@@ -14,17 +14,18 @@ func (r *Runner) migrateChatHistory(ctx context.Context) error {
 		return fmt.Errorf("load valid users: %w", err)
 	}
 
-	roomRemap, err := r.migrateChatRooms(ctx, validUsers)
+	roomRemap, plannedIDs, err := r.migrateChatRooms(ctx, validUsers)
 	if err != nil {
 		return fmt.Errorf("migrate chat rooms: %w", err)
 	}
-	if err := r.migrateChatRoomUsers(ctx, validUsers, roomRemap); err != nil {
+	clearedAtByMember, err := r.migrateChatRoomUsers(ctx, validUsers, roomRemap, plannedIDs)
+	if err != nil {
 		return fmt.Errorf("migrate chat room users: %w", err)
 	}
-	if err := r.migrateChats(ctx, validUsers, roomRemap); err != nil {
+	if err := r.migrateChats(ctx, validUsers, roomRemap, plannedIDs); err != nil {
 		return fmt.Errorf("migrate chats: %w", err)
 	}
-	if err := r.reconcileChatMetadata(ctx); err != nil {
+	if err := r.reconcileChatMetadata(ctx, clearedAtByMember); err != nil {
 		return fmt.Errorf("reconcile chat metadata: %w", err)
 	}
 	return nil
@@ -48,14 +49,14 @@ func (r *Runner) loadValidUserIDs(ctx context.Context) (map[int64]bool, error) {
 	return valid, rows.Err()
 }
 
-func (r *Runner) migrateChatRooms(ctx context.Context, validUsers map[int64]bool) (map[int64]int64, error) {
+func (r *Runner) migrateChatRooms(ctx context.Context, validUsers map[int64]bool) (map[int64]int64, map[int64]bool, error) {
 	rows, err := r.src.Query(ctx, `
 		SELECT id, COALESCE(participant_ids, '{}'), creator_id, COALESCE(last_message, ''),
 		       real_updated_at, created_at, updated_at
 		FROM chat_rooms
 		ORDER BY id ASC`)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 
@@ -71,7 +72,7 @@ func (r *Runner) migrateChatRooms(ctx context.Context, validUsers map[int64]bool
 			updatedAt      time.Time
 		)
 		if err := rows.Scan(&id, &participant32s, &creatorID, &lastMsg, &realUpdatedAt, &createdAt, &updatedAt); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		p64 := make([]int64, len(participant32s))
 		for i, p := range participant32s {
@@ -88,10 +89,10 @@ func (r *Runner) migrateChatRooms(ctx context.Context, validUsers map[int64]bool
 		})
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	planned, remaps := PlanLegacyChatRoomMigration(legacyRooms, validUsers)
+	planned, remaps, plannedIDs := PlanLegacyChatRoomMigration(legacyRooms, validUsers)
 	batch := &pgx.Batch{}
 	for _, conv := range planned {
 		if !r.opts.DryRun {
@@ -106,21 +107,26 @@ func (r *Runner) migrateChatRooms(ctx context.Context, validUsers map[int64]bool
 				conv.LastMessageAt, len(conv.ParticipantIDs), conv.CreatedAt, conv.UpdatedAt)
 			if batch.Len() >= r.opts.BatchSize {
 				if err := r.flushBatch(ctx, batch); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				batch = &pgx.Batch{}
 			}
 		}
 	}
 	if err := r.flushBatch(ctx, batch); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	r.log.Info("migrated chat_rooms", "planned", len(planned), "remaps", len(remaps), "dry_run", r.opts.DryRun)
-	return remaps, nil
+	return remaps, plannedIDs, nil
 }
 
-func (r *Runner) migrateChatRoomUsers(ctx context.Context, validUsers map[int64]bool, roomRemap map[int64]int64) error {
+type memberClearKey struct {
+	ConversationID int64
+	UserID         int64
+}
+
+func (r *Runner) migrateChatRoomUsers(ctx context.Context, validUsers map[int64]bool, roomRemap map[int64]int64, plannedIDs map[int64]bool) (map[memberClearKey]time.Time, error) {
 	rows, err := r.src.Query(ctx, `
 		SELECT cru.chat_room_id, cru.user_id, COALESCE(cru.status, 0),
 		       cru.read_chats_at, cru.deleted_chats_at, cru.created_at, cru.updated_at,
@@ -130,10 +136,11 @@ func (r *Runner) migrateChatRoomUsers(ctx context.Context, validUsers map[int64]
 		WHERE cru.chat_room_id IS NOT NULL AND cru.user_id IS NOT NULL
 		ORDER BY cru.id ASC`)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 
+	clearedAtByMember := make(map[memberClearKey]time.Time)
 	batch := &pgx.Batch{}
 	var count int
 	for rows.Next() {
@@ -147,13 +154,22 @@ func (r *Runner) migrateChatRoomUsers(ctx context.Context, validUsers map[int64]
 			creatorID      *int64
 		)
 		if err := rows.Scan(&roomID, &userID, &statusInt, &readAt, &deletedAt, &createdAt, &updatedAt, &creatorID); err != nil {
-			return err
+			return nil, err
 		}
 		if !validUsers[userID] {
 			continue
 		}
 		if canonical, ok := roomRemap[roomID]; ok {
 			roomID = canonical
+		}
+		if !plannedIDs[roomID] {
+			continue
+		}
+		if deletedAt != nil {
+			k := memberClearKey{ConversationID: roomID, UserID: userID}
+			if prev, exists := clearedAtByMember[k]; !exists || deletedAt.After(prev) {
+				clearedAtByMember[k] = *deletedAt
+			}
 		}
 		status := MapLegacyChatMemberStatus(statusInt)
 		role := "member"
@@ -174,23 +190,23 @@ func (r *Runner) migrateChatRoomUsers(ctx context.Context, validUsers map[int64]
 				roomID, userID, role, status, readAt, createdAt, updatedAt)
 			if batch.Len() >= r.opts.BatchSize {
 				if err := r.flushBatch(ctx, batch); err != nil {
-					return err
+					return nil, err
 				}
 				batch = &pgx.Batch{}
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
 	if err := r.flushBatch(ctx, batch); err != nil {
-		return err
+		return nil, err
 	}
 	r.log.Info("migrated chat_room_users", "count", count, "dry_run", r.opts.DryRun)
-	return nil
+	return clearedAtByMember, nil
 }
 
-func (r *Runner) migrateChats(ctx context.Context, validUsers map[int64]bool, roomRemap map[int64]int64) error {
+func (r *Runner) migrateChats(ctx context.Context, validUsers map[int64]bool, roomRemap map[int64]int64, plannedIDs map[int64]bool) error {
 	rows, err := r.src.Query(ctx, `
 		SELECT id, chat_room_id, sender_id, COALESCE(message, ''),
 		       COALESCE(chat_type, 0), COALESCE(content_type, 0),
@@ -219,6 +235,9 @@ func (r *Runner) migrateChats(ctx context.Context, validUsers map[int64]bool, ro
 		}
 		if canonical, ok := roomRemap[roomID]; ok {
 			roomID = canonical
+		}
+		if !plannedIDs[roomID] {
+			continue
 		}
 		var validSender *int64
 		if senderID != nil && validUsers[*senderID] {
@@ -254,7 +273,7 @@ func (r *Runner) migrateChats(ctx context.Context, validUsers map[int64]bool, ro
 	return nil
 }
 
-func (r *Runner) reconcileChatMetadata(ctx context.Context) error {
+func (r *Runner) reconcileChatMetadata(ctx context.Context, clearedAtByMember map[memberClearKey]time.Time) error {
 	if r.opts.DryRun {
 		return nil
 	}
@@ -298,5 +317,28 @@ func (r *Runner) reconcileChatMetadata(ctx context.Context) error {
 		return err
 	}
 
-	return nil
+	batch := &pgx.Batch{}
+	for k, deletedAt := range clearedAtByMember {
+		batch.Queue(`
+			UPDATE conversation_members cm
+			SET cleared_before_message_id = GREATEST(cm.cleared_before_message_id, COALESCE((
+				SELECT MAX(m.id)
+				FROM messages m
+				WHERE m.conversation_id = $1 AND m.created_at <= $3
+			), 0)),
+			last_read_message_id = GREATEST(cm.last_read_message_id, COALESCE((
+				SELECT MAX(m.id)
+				FROM messages m
+				WHERE m.conversation_id = $1 AND m.created_at <= $3
+			), 0))
+			WHERE cm.conversation_id = $1 AND cm.user_id = $2`,
+			k.ConversationID, k.UserID, deletedAt)
+		if batch.Len() >= r.opts.BatchSize {
+			if err := r.flushBatch(ctx, batch); err != nil {
+				return err
+			}
+			batch = &pgx.Batch{}
+		}
+	}
+	return r.flushBatch(ctx, batch)
 }

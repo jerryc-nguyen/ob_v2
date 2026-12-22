@@ -112,11 +112,40 @@ WHERE conversation_id = $1 AND status = 'active'`
 	return items, rows.Err()
 }
 
-func (q *Queries) ListConversationsForUser(ctx context.Context, userID int64, beforeID int64, limit int32) ([]ListConversationsForUserRow, error) {
+func (q *Queries) CountTotalUnreadConversations(ctx context.Context, userID int64) (int64, error) {
+	const query = `
+SELECT COUNT(*)::bigint
+FROM conversations c
+JOIN conversation_members cm ON cm.conversation_id = c.id
+WHERE cm.user_id = $1
+  AND cm.status = 'active'
+  AND (cm.muted_until IS NULL OR cm.muted_until <= now())
+  AND EXISTS (
+      SELECT 1
+      FROM messages m
+      WHERE m.conversation_id = c.id
+        AND m.id > GREATEST(cm.last_read_message_id, cm.cleared_before_message_id)
+        AND m.sender_id IS DISTINCT FROM cm.user_id
+        AND m.deleted_at IS NULL
+  )`
+	var count int64
+	err := q.db.QueryRow(ctx, query, userID).Scan(&count)
+	return count, err
+}
+
+func (q *Queries) ListConversationsForUser(ctx context.Context, userID int64, beforeAt *time.Time, beforeID int64, limit int32) ([]ListConversationsForUserRow, error) {
 	const query = `
 SELECT c.id, c.kind, c.direct_key, c.title, c.avatar_url, c.description, c.book_id,
-       c.join_code, c.creator_id, c.last_message_id, c.last_message_preview,
-       c.last_message_at, c.members_count, c.created_at, c.updated_at,
+       c.join_code, c.creator_id, c.last_message_id,
+       CASE
+           WHEN COALESCE(c.last_message_id, 0) <= cm.cleared_before_message_id THEN ''
+           ELSE c.last_message_preview
+       END AS last_message_preview,
+       CASE
+           WHEN COALESCE(c.last_message_id, 0) <= cm.cleared_before_message_id THEN NULL
+           ELSE c.last_message_at
+       END AS last_message_at,
+       c.members_count, c.created_at, c.updated_at,
        cm.last_read_message_id, cm.cleared_before_message_id, cm.muted_until,
        (
            SELECT COUNT(*)::bigint
@@ -137,10 +166,10 @@ FROM conversations c
 JOIN conversation_members cm ON cm.conversation_id = c.id
 WHERE cm.user_id = $1
   AND cm.status = 'active'
-  AND ($2::bigint = 0 OR c.id < $2)
+  AND ($2::timestamptz IS NULL OR (COALESCE(c.last_message_at, c.created_at), c.id) < ($2::timestamptz, $3::bigint))
 ORDER BY COALESCE(c.last_message_at, c.created_at) DESC, c.id DESC
-LIMIT $3`
-	rows, err := q.db.Query(ctx, query, userID, beforeID, limit)
+LIMIT $4`
+	rows, err := q.db.Query(ctx, query, userID, beforeAt, beforeID, limit)
 	if err != nil {
 		return nil, err
 	}

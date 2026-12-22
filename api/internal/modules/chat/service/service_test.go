@@ -224,7 +224,24 @@ func (q *fakeQuerier) SoftDeleteMessage(_ context.Context, id, convID int64, sen
 	return m, nil
 }
 
-func (q *fakeQuerier) ListConversationsForUser(_ context.Context, userID, beforeID int64, limit int32) ([]gen.ListConversationsForUserRow, error) {
+func (q *fakeQuerier) CountTotalUnreadConversations(_ context.Context, userID int64) (int64, error) {
+	var total int64
+	for _, c := range q.conversations {
+		m, ok := q.members[memberKey(c.ID, userID)]
+		if !ok || m.Status != "active" {
+			continue
+		}
+		for _, msg := range q.messages {
+			if msg.ConversationID == c.ID && msg.ID > m.LastReadMessageID && msg.ID > m.ClearedBeforeMessageID && msg.DeletedAt == nil && (msg.SenderID == nil || *msg.SenderID != userID) {
+				total++
+				break
+			}
+		}
+	}
+	return total, nil
+}
+
+func (q *fakeQuerier) ListConversationsForUser(_ context.Context, userID int64, beforeAt *time.Time, beforeID int64, limit int32) ([]gen.ListConversationsForUserRow, error) {
 	var out []gen.ListConversationsForUserRow
 	for _, c := range q.conversations {
 		m, ok := q.members[memberKey(c.ID, userID)]
@@ -337,14 +354,14 @@ func TestService_SendMessageIdempotencyAndValidation(t *testing.T) {
 	assert.Equal(t, apperr.KindValidation, appE.Kind)
 
 	// Valid send + idempotent replay
-	res1, err := svc.SendMessage(ctx, 1, conv.ID, SendMessageInput{ClientMsgID: "c-unique", Body: "Hello <b>world</b>"})
+	res1, err := svc.SendMessage(ctx, 1, conv.ID, SendMessageInput{ClientMsgID: "c-unique", Body: `I'm reading "Dune" & <b>loving</b> it`})
 	require.NoError(t, err)
 	assert.True(t, res1.Created)
-	assert.Equal(t, "Hello world", res1.Message.Body)
+	assert.Equal(t, `I'm reading "Dune" & loving it`, res1.Message.Body)
 	assert.Len(t, pub.events, 1)
 	assert.Equal(t, realtime.EventMessageCreated, pub.events[0].ev.Type)
 
-	res2, err := svc.SendMessage(ctx, 1, conv.ID, SendMessageInput{ClientMsgID: "c-unique", Body: "Hello <b>world</b>"})
+	res2, err := svc.SendMessage(ctx, 1, conv.ID, SendMessageInput{ClientMsgID: "c-unique", Body: `I'm reading "Dune" & <b>loving</b> it`})
 	require.NoError(t, err)
 	assert.False(t, res2.Created)
 	assert.Equal(t, res1.Message.ID, res2.Message.ID)

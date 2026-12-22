@@ -23,8 +23,11 @@ func TestPlanLegacyChatRoomMigration_DedupAndKinds(t *testing.T) {
 		{ID: 300, ParticipantIDs: []int64{1, 999}, CreatorID: &creator},   // only 1 valid user -> skip
 	}
 
-	planned, remaps := PlanLegacyChatRoomMigration(rooms, validUsers)
+	planned, remaps, plannedIDs := PlanLegacyChatRoomMigration(rooms, validUsers)
 	require.Len(t, planned, 2)
+	assert.True(t, plannedIDs[100])
+	assert.True(t, plannedIDs[200])
+	assert.False(t, plannedIDs[300])
 
 	assert.Equal(t, int64(100), planned[0].ID)
 	assert.Equal(t, "direct", planned[0].Kind)

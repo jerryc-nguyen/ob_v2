@@ -36,9 +36,10 @@ func CanonicalDirectKey(a, b int64) string {
 	return fmt.Sprintf("%d:%d", a, b)
 }
 
-func PlanLegacyChatRoomMigration(rooms []LegacyChatRoom, validUsers map[int64]bool) ([]PlannedConversation, map[int64]int64) {
+func PlanLegacyChatRoomMigration(rooms []LegacyChatRoom, validUsers map[int64]bool) ([]PlannedConversation, map[int64]int64, map[int64]bool) {
 	planned := make([]PlannedConversation, 0, len(rooms))
 	remaps := make(map[int64]int64)
+	plannedIDs := make(map[int64]bool, len(rooms))
 	seenDirect := make(map[string]int64)
 
 	for _, r := range rooms {
@@ -75,6 +76,7 @@ func PlanLegacyChatRoomMigration(rooms []LegacyChatRoom, validUsers map[int64]bo
 			creatorID = &c
 		}
 
+		plannedIDs[r.ID] = true
 		planned = append(planned, PlannedConversation{
 			ID:             r.ID,
 			Kind:           kind,
@@ -88,7 +90,7 @@ func PlanLegacyChatRoomMigration(rooms []LegacyChatRoom, validUsers map[int64]bo
 		})
 	}
 
-	return planned, remaps
+	return planned, remaps, plannedIDs
 }
 
 func MapLegacyChatMemberStatus(status int) string {
