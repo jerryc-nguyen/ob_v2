@@ -3,24 +3,22 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
 import { Separator } from "@components/ui/separator";
-import { useRootStore } from "@common/stores/StoreProvider";
-import { authStore } from "@domain/auth";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore } from "@domain/auth";
 import { useBookDetail } from "@domain/books";
 import { reviewsApi, useBookReviews } from "@domain/reviews";
 
-export const ReviewBookPage = observer(function ReviewBookPage({ slug }: { slug: string }) {
+export function ReviewBookPage({ slug }: { slug: string }) {
   const router = useRouter();
-  const rootStore = useRootStore();
   const queryClient = useQueryClient();
   const { data: bookRes } = useBookDetail(slug);
   const { data: reviewsRes } = useBookReviews(slug);
-  const currentUserId = authStore.currentUser?.id;
+  const currentUserId = useAuthStore((s) => s.currentUser?.id);
 
   const existingReview = React.useMemo(() => {
     if (!currentUserId || !reviewsRes?.data?.items) return null;
@@ -42,8 +40,8 @@ export const ReviewBookPage = observer(function ReviewBookPage({ slug }: { slug:
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authStore.isAuthenticated) {
-      rootStore.openLoginModal();
+    if (!useAuthStore.getState().isAuthenticated) {
+      useAppStore.getState().openLoginModal();
       return;
     }
     if (!content.trim()) return;
@@ -155,4 +153,4 @@ export const ReviewBookPage = observer(function ReviewBookPage({ slug }: { slug:
       </form>
     </div>
   );
-});
+}

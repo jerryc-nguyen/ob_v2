@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { observer } from "mobx-react-lite";
 import { LogOut, PenLine } from "lucide-react";
 import { Button } from "@components/ui/button";
 import { Avatar } from "@components/ui/avatar";
-import { useRootStore } from "@common/stores/StoreProvider";
-import { authStore, LoginModal } from "@domain/auth";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore, LoginModal } from "@domain/auth";
 import { SearchBar } from "@domain/search";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 function NavLinks() {
   const pathname = usePathname();
@@ -51,11 +50,12 @@ function NavLinksFallback() {
   );
 }
 
-export const Navbar = observer(function Navbar() {
-  const rootStore = useRootStore();
+export function Navbar() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUser = useAuthStore((s) => s.currentUser);
 
   React.useEffect(() => {
-    authStore.hydrate();
+    useAuthStore.getState().hydrate();
   }, []);
 
   return (
@@ -79,7 +79,7 @@ export const Navbar = observer(function Navbar() {
               <NavLinks />
             </React.Suspense>
 
-            {authStore.isAuthenticated && authStore.currentUser ? (
+            {isAuthenticated && currentUser ? (
               <div className="flex items-center gap-2 sm:gap-3">
                 <Link
                   href="/feeds"
@@ -89,22 +89,22 @@ export const Navbar = observer(function Navbar() {
                   <span>Viết</span>
                 </Link>
                 <Link
-                  href={`/users/${authStore.currentUser.slug}`}
+                  href={`/users/${currentUser.slug}`}
                   className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm transition-colors hover:bg-[#F2F2F2]"
                 >
                   <Avatar
-                    src={authStore.currentUser.avatar_url}
-                    fallback={authStore.currentUser.name}
+                    src={currentUser.avatar_url}
+                    fallback={currentUser.name}
                     className="h-8 w-8"
                   />
                   <span className="hidden lg:inline max-w-[120px] truncate text-sm text-[#242424]">
-                    {authStore.currentUser.name}
+                    {currentUser.name}
                   </span>
                 </Link>
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={authStore.logout}
+                  onClick={() => useAuthStore.getState().logout()}
                   title="Đăng xuất"
                   aria-label="Đăng xuất"
                   className="h-8 w-8"
@@ -117,12 +117,12 @@ export const Navbar = observer(function Navbar() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={rootStore.openLoginModal}
+                  onClick={() => useAppStore.getState().openLoginModal()}
                   className="hidden sm:inline-flex text-sm font-normal"
                 >
                   Đăng nhập
                 </Button>
-                <Button variant="dark" size="sm" onClick={rootStore.openLoginModal} className="px-4">
+                <Button variant="dark" size="sm" onClick={() => useAppStore.getState().openLoginModal()} className="px-4">
                   Bắt đầu đọc
                 </Button>
               </div>
@@ -138,4 +138,4 @@ export const Navbar = observer(function Navbar() {
       <LoginModal />
     </>
   );
-});
+}

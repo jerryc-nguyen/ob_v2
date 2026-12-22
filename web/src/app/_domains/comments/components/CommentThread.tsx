@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   MessageCircle,
@@ -22,9 +21,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog";
-import { useRootStore } from "@common/stores/StoreProvider";
-import { authStore } from "@domain/auth";
-import { cn } from "@common/utils/cn";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore } from "@domain/auth";
+import { cn } from "@shared/utils/cn";
 import { commentsApi } from "../apis";
 import { commentsQueryKey, useComments } from "../hooks/useComments";
 import { CommentBody } from "./CommentBody";
@@ -70,7 +69,7 @@ interface CommentRowProps {
   onVoteToggle: (item: CommentItem) => Promise<void>;
 }
 
-const CommentRow = observer(function CommentRow({
+function CommentRow({
   item,
   commentableType,
   commentableId,
@@ -112,8 +111,9 @@ const CommentRow = observer(function CommentRow({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [menuOpen]);
 
+  const currentUser = useAuthStore((s) => s.currentUser);
   const isOwner = Boolean(
-    authStore.currentUser && item.user && authStore.currentUser.id === item.user.id
+    currentUser && item.user && currentUser.id === item.user.id
   );
 
   const handleSave = async () => {
@@ -299,7 +299,7 @@ const CommentRow = observer(function CommentRow({
       </div>
     </div>
   );
-});
+}
 
 export interface CommentThreadProps {
   commentableType?: string;
@@ -309,7 +309,7 @@ export interface CommentThreadProps {
   showHeader?: boolean;
 }
 
-export const CommentThread = observer(function CommentThread({
+export function CommentThread({
   commentableType = "Post",
   commentableId,
   postId,
@@ -317,8 +317,9 @@ export const CommentThread = observer(function CommentThread({
   showHeader = true,
 }: CommentThreadProps) {
   const targetId = commentableId ?? postId ?? 0;
-  const rootStore = useRootStore();
   const queryClient = useQueryClient();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUser = useAuthStore((s) => s.currentUser);
 
   const [sort, setSort] = React.useState<CommentSort>("newest");
   const [composerOpen, setComposerOpen] = React.useState(false);
@@ -361,8 +362,8 @@ export const CommentThread = observer(function CommentThread({
   };
 
   const requireAuth = () => {
-    if (!authStore.isAuthenticated) {
-      rootStore.openLoginModal();
+    if (!useAuthStore.getState().isAuthenticated) {
+      useAppStore.getState().openLoginModal();
       return false;
     }
     return true;
@@ -518,15 +519,15 @@ export const CommentThread = observer(function CommentThread({
 
       {/* Medium-Style Borderless Soft-Surface Composer */}
       <div className="space-y-3">
-        {authStore.isAuthenticated && authStore.currentUser && (
+        {isAuthenticated && currentUser && (
           <div className="flex items-center gap-2.5">
             <Avatar
-              src={authStore.currentUser.avatar_url}
-              fallback={authStore.currentUser.name}
+              src={currentUser.avatar_url}
+              fallback={currentUser.name}
               className="h-8 w-8 text-xs"
             />
             <span className="text-sm font-medium text-[#242424]">
-              {authStore.currentUser.name}
+              {currentUser.name}
             </span>
           </div>
         )}
@@ -540,7 +541,7 @@ export const CommentThread = observer(function CommentThread({
             }}
             className="flex w-full items-center gap-3 rounded-lg bg-[#F2F2F2] px-4 py-3.5 text-left text-sm text-[#6B6B6B] transition-colors hover:bg-[#EAEAEA] cursor-text"
           >
-            {!authStore.isAuthenticated && (
+            {!isAuthenticated && (
               <Avatar fallback="?" className="h-7 w-7 text-xs" />
             )}
             <span>Chia sẻ suy nghĩ của bạn...</span>
@@ -760,4 +761,4 @@ export const CommentThread = observer(function CommentThread({
       </Dialog>
     </div>
   );
-});
+}

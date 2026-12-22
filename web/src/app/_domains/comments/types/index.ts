@@ -1,4 +1,4 @@
-import type { PaginatedData } from "@common/types/api";
+import type { PaginatedData } from "@shared/types/api";
 
 export type CommentSort = "newest" | "oldest" | "top";
 

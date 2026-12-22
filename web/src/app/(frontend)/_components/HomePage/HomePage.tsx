@@ -2,20 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { observer } from "mobx-react-lite";
 import { ArrowRight } from "lucide-react";
 import { BookCard, useBooksList } from "@domain/books";
 import { ReviewCard, useFeeds } from "@domain/reviews";
 import { useCollections } from "@domain/collections";
-import { authStore } from "@domain/auth";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useAuthStore } from "@domain/auth";
+import { useAppStore } from "@shared/stores/appStore";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/tabs";
 import { Button } from "@components/ui/button";
 import { Badge } from "@components/ui/badge";
 import { Skeleton } from "@components/ui/skeleton";
 
-export const HomePage = observer(function HomePage() {
-  const rootStore = useRootStore();
+export function HomePage() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [feedSort, setFeedSort] = React.useState<"latest" | "most_favorited">("latest");
   const [bookFilter, setBookFilter] = React.useState<"recent" | "popular" | "trending">("recent");
 
@@ -43,11 +42,11 @@ export const HomePage = observer(function HomePage() {
               <Button variant="dark" size="lg" asChild>
                 <Link href="/feeds">Khám phá bảng tin</Link>
               </Button>
-              {!authStore.isAuthenticated && (
+              {!isAuthenticated && (
                 <Button
                   variant="outline"
                   size="lg"
-                  onClick={rootStore.openLoginModal}
+                  onClick={() => useAppStore.getState().openLoginModal()}
                   className="bg-transparent border-[#242424] text-[#242424] hover:bg-[#242424] hover:text-white"
                 >
                   Bắt đầu viết
@@ -208,4 +207,4 @@ export const HomePage = observer(function HomePage() {
       </div>
     </div>
   );
-});
+}

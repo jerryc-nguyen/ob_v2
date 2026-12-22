@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReviewBookPage } from "../ReviewBookPage";
-import { authStore } from "@domain/auth";
+import { useAuthStore } from "@domain/auth";
 import { reviewsApi } from "@domain/reviews";
 import { booksApi } from "@domain/books";
 
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 
 describe("ReviewBookPage", () => {
   beforeEach(() => {
-    authStore.setSession("tok", {
+    useAuthStore.getState().setSession("tok", {
       id: 7,
       slug: "reader-7",
       email: "r7@obook.vn",

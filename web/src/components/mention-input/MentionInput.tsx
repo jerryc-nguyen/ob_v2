@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 import { MentionSuggestionList } from "./MentionSuggestionList";
 import { useMentionInput } from "./useMentionInput";
 import type { MentionInputProps } from "./types";

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 const MENTION_REGEX = /@\[([^\]]+)\]\(([a-zA-Z0-9_-]+)\)/g;
 

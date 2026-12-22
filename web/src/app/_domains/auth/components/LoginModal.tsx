@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { observer } from "mobx-react-lite";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -12,11 +11,12 @@ import {
 } from "@components/ui/dialog";
 import { Input } from "@components/ui/input";
 import { Button } from "@components/ui/button";
-import { useRootStore } from "@common/stores/StoreProvider";
-import { authStore } from "../stores/authStore";
+import { useAppStore } from "@shared/stores/appStore";
+import { useAuthStore } from "../stores/authStore";
 
-export const LoginModal = observer(function LoginModal() {
-  const rootStore = useRootStore();
+export function LoginModal() {
+  const isLoginModalOpen = useAppStore((s) => s.isLoginModalOpen);
+  const loading = useAuthStore((s) => s.loading);
   const [email, setEmail] = React.useState("");
   const [name, setName] = React.useState("");
 
@@ -24,10 +24,10 @@ export const LoginModal = observer(function LoginModal() {
     e.preventDefault();
     if (!email.trim()) return;
     try {
-      const res = await authStore.devLogin(email.trim(), name.trim() || undefined);
+      const res = await useAuthStore.getState().devLogin(email.trim(), name.trim() || undefined);
       if (res.status) {
         toast.success("Đăng nhập thành công!");
-        rootStore.closeLoginModal();
+        useAppStore.getState().closeLoginModal();
       } else {
         toast.error(res.message || "Không thể đăng nhập");
       }
@@ -38,8 +38,8 @@ export const LoginModal = observer(function LoginModal() {
 
   return (
     <Dialog
-      open={rootStore.isLoginModalOpen}
-      onOpenChange={(open) => !open && rootStore.closeLoginModal()}
+      open={isLoginModalOpen}
+      onOpenChange={(open) => !open && useAppStore.getState().closeLoginModal()}
     >
       <DialogContent>
         <DialogHeader className="text-center">
@@ -70,11 +70,11 @@ export const LoginModal = observer(function LoginModal() {
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <Button type="submit" variant="dark" size="lg" className="w-full" disabled={authStore.loading}>
-            {authStore.loading ? "Đang đăng nhập..." : "Tiếp tục với Email"}
+          <Button type="submit" variant="dark" size="lg" className="w-full" disabled={loading}>
+            {loading ? "Đang đăng nhập..." : "Tiếp tục với Email"}
           </Button>
         </form>
       </DialogContent>
     </Dialog>
   );
-});
+}

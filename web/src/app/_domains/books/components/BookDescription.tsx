@@ -3,7 +3,7 @@
 import * as React from "react";
 import DOMPurify from "dompurify";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 const ALLOWED_TAGS = [
   "p",

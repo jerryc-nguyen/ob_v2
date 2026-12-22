@@ -1,5 +1,5 @@
-import { axiosClient } from "@common/api/axiosClient";
-import type { ApiResponse, PaginatedData } from "@common/types/api";
+import { axiosClient } from "@shared/api/axiosClient";
+import type { ApiResponse, PaginatedData } from "@shared/types/api";
 import type { BookItem } from "@domain/books";
 import type { CollectionItem } from "@domain/collections";
 
