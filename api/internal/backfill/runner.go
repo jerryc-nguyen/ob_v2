@@ -64,6 +64,9 @@ func (r *Runner) Run(ctx context.Context) error {
 	if err := r.migrateVotes(ctx); err != nil {
 		return fmt.Errorf("migrate votes: %w", err)
 	}
+	if err := r.migrateChatHistory(ctx); err != nil {
+		return fmt.Errorf("migrate chat history: %w", err)
+	}
 	if err := r.backfillSearchDocuments(ctx); err != nil {
 		return fmt.Errorf("backfill search_documents: %w", err)
 	}
@@ -776,6 +779,7 @@ func (r *Runner) syncSequences(ctx context.Context) error {
 	tables := []string{
 		"users", "oauth_accounts", "books", "book_attachments", "user_books",
 		"collections", "collection_books", "reviews", "comments", "votes", "search_documents",
+		"conversations", "conversation_members", "messages",
 	}
 	for _, tbl := range tables {
 		q := fmt.Sprintf("SELECT setval(pg_get_serial_sequence('%s', 'id'), COALESCE((SELECT MAX(id) FROM %s), 1), true)", tbl, tbl)
