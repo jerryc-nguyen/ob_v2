@@ -13,6 +13,7 @@ import (
 	"ob_v2/api/internal/contracts"
 	"ob_v2/api/internal/modules/auth"
 	"ob_v2/api/internal/modules/books"
+	"ob_v2/api/internal/modules/chat"
 	"ob_v2/api/internal/modules/collections"
 	"ob_v2/api/internal/modules/comments"
 	"ob_v2/api/internal/modules/reviews"
@@ -29,9 +30,14 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*gin.En
 }
 
 func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, dl *devlog.Logger) (*gin.Engine, error) {
+	r, _, err := NewRouterWithChat(context.Background(), cfg, pool, log, dl)
+	return r, err
+}
+
+func NewRouterWithChat(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, dl *devlog.Logger) (*gin.Engine, func(), error) {
 	riverClient, err := queue.NewInsertOnlyClient(pool)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if cfg.AppEnv == "production" || cfg.AppEnv == "staging" {
@@ -41,12 +47,13 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 	txMgr := db.NewTxManager(pool)
 	san := sanitizer.New()
 	authMod := auth.New(auth.Deps{
-		Pool:      pool,
-		TxManager: txMgr,
-		JWTSecret: cfg.JWTSecret,
-		JWTTTL:    cfg.JWTTTL,
-		AppEnv:    cfg.AppEnv,
-		Logger:    log,
+		Pool:           pool,
+		TxManager:      txMgr,
+		JWTSecret:      cfg.JWTSecret,
+		JWTTTL:         cfg.JWTTTL,
+		GoogleClientID: cfg.GoogleClientID,
+		AppEnv:         cfg.AppEnv,
+		Logger:         log,
 	})
 	booksMod := books.New(books.Deps{
 		Pool:        pool,
@@ -94,6 +101,15 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 		Logger:     log,
 	})
 
+	chatMod := chat.New(chat.Deps{
+		Pool:       pool,
+		TxManager:  txMgr,
+		UserReader: authMod.PublicReader(),
+		Sanitizer:  san,
+		Logger:     log,
+	})
+	chatMod.Start(ctx)
+
 	r := gin.New()
 	reqLogger := middleware.SlogLogger(log)
 	if dl != nil {
@@ -126,8 +142,9 @@ func NewRouterWithDevLog(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger
 	reviewsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	commentsMod.RegisterRoutes(v1, authMod.TokenVerifier())
 	searchMod.RegisterRoutes(v1)
+	chatMod.RegisterRoutes(v1, authMod.TokenVerifier())
 
-	return r, nil
+	return r, chatMod.Close, nil
 }
 
 func NewHTTPServer(addr string, handler http.Handler) *http.Server {

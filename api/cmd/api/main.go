@@ -53,7 +53,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	router, err := app.NewRouterWithDevLog(cfg, pool, appLog, dl)
+	router, closeChat, err := app.NewRouterWithChat(ctx, cfg, pool, appLog, dl)
 	if err != nil {
 		appLog.Error("init router", "error", err)
 		os.Exit(1)
@@ -70,6 +70,7 @@ func main() {
 
 	<-ctx.Done()
 	appLog.Info("shutting down api server")
+	closeChat()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
