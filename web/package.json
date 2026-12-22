@@ -19,8 +19,6 @@
     "clsx": "^2.1.1",
     "dompurify": "^3.5.0",
     "lucide-react": "^1.80.0",
-    "mobx": "^7.1.7",
-    "mobx-react-lite": "^5.1.4",
     "next": "16.4.6",
     "radix-ui": "^1.9.1",
     "react": "19.3.0",
