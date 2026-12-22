@@ -24,12 +24,30 @@ type OAuthVerifier interface {
 }
 
 type HTTPOAuthVerifier struct {
-	client *http.Client
+	client            *http.Client
+	googleClientID    string
+	googleTokenInfoEP string
+	googleUserInfoEP  string
 }
 
-func NewHTTPOAuthVerifier() *HTTPOAuthVerifier {
+func NewHTTPOAuthVerifier(googleClientID string) *HTTPOAuthVerifier {
+	return NewHTTPOAuthVerifierWithOptions(
+		googleClientID,
+		"https://oauth2.googleapis.com/tokeninfo",
+		"https://www.googleapis.com/oauth2/v3/userinfo",
+		&http.Client{Timeout: 10 * time.Second},
+	)
+}
+
+func NewHTTPOAuthVerifierWithOptions(googleClientID, googleTokenInfoEP, googleUserInfoEP string, client *http.Client) *HTTPOAuthVerifier {
+	if client == nil {
+		client = &http.Client{Timeout: 10 * time.Second}
+	}
 	return &HTTPOAuthVerifier{
-		client: &http.Client{Timeout: 10 * time.Second},
+		client:            client,
+		googleClientID:    googleClientID,
+		googleTokenInfoEP: googleTokenInfoEP,
+		googleUserInfoEP:  googleUserInfoEP,
 	}
 }
 
@@ -47,12 +65,14 @@ func (v *HTTPOAuthVerifier) Verify(ctx context.Context, provider, accessToken, i
 func (v *HTTPOAuthVerifier) verifyGoogle(ctx context.Context, accessToken, idToken string) (OAuthUserInfo, error) {
 	var endpoint string
 	var useBearer bool
+	var isIDToken bool
 
 	switch {
 	case idToken != "":
-		endpoint = "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(idToken)
+		endpoint = v.googleTokenInfoEP + "?id_token=" + url.QueryEscape(idToken)
+		isIDToken = true
 	case accessToken != "":
-		endpoint = "https://www.googleapis.com/oauth2/v3/userinfo"
+		endpoint = v.googleUserInfoEP
 		useBearer = true
 	default:
 		return OAuthUserInfo{}, apperr.Unauthorized("Xác thực OAuth không hợp lệ", nil)
@@ -77,13 +97,23 @@ func (v *HTTPOAuthVerifier) verifyGoogle(ctx context.Context, accessToken, idTok
 	}
 
 	var data struct {
-		Sub     string `json:"sub"`
-		Email   string `json:"email"`
-		Name    string `json:"name"`
-		Picture string `json:"picture"`
+		Sub           string          `json:"sub"`
+		Aud           string          `json:"aud"`
+		Email         string          `json:"email"`
+		EmailVerified json.RawMessage `json:"email_verified"`
+		Name          string          `json:"name"`
+		Picture       string          `json:"picture"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil || data.Sub == "" {
 		return OAuthUserInfo{}, apperr.Unauthorized("Xác thực OAuth không hợp lệ", err)
+	}
+
+	if isIDToken && v.googleClientID != "" && data.Aud != v.googleClientID {
+		return OAuthUserInfo{}, apperr.Unauthorized("Xác thực OAuth không hợp lệ", fmt.Errorf("google aud mismatch"))
+	}
+
+	if data.Email != "" && !isTruthyJSONBool(data.EmailVerified) {
+		return OAuthUserInfo{}, apperr.Unauthorized("Xác thực OAuth không hợp lệ", fmt.Errorf("google email not verified"))
 	}
 
 	return OAuthUserInfo{
@@ -93,6 +123,18 @@ func (v *HTTPOAuthVerifier) verifyGoogle(ctx context.Context, accessToken, idTok
 		Name:     data.Name,
 		Avatar:   data.Picture,
 	}, nil
+}
+
+func isTruthyJSONBool(raw json.RawMessage) bool {
+	var b bool
+	if err := json.Unmarshal(raw, &b); err == nil {
+		return b
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		return s == "true"
+	}
+	return false
 }
 
 func (v *HTTPOAuthVerifier) verifyFacebook(ctx context.Context, accessToken string) (OAuthUserInfo, error) {

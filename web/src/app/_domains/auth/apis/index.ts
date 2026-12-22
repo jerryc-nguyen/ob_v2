@@ -1,13 +1,13 @@
 import { axiosClient } from "@shared/api/axiosClient";
 import type { ApiResponse } from "@shared/types/api";
-import type { AuthSessionResponse, UserProfile } from "../types";
+import type { AuthSessionResponse, OAuthLoginPayload, UserProfile } from "../types";
 
 export const authApi = {
   devLogin: async (email: string, name?: string) => {
     const res = await axiosClient.post<ApiResponse<AuthSessionResponse>>("/auth/dev_login", { email, name });
     return res.data;
   },
-  oauthLogin: async (payload: { provider: string; uid: string; email?: string; name?: string; avatar?: string }) => {
+  oauthLogin: async (payload: OAuthLoginPayload) => {
     const res = await axiosClient.post<ApiResponse<AuthSessionResponse>>("/auth/oauth", payload);
     return res.data;
   },

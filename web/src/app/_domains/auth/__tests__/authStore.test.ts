@@ -90,6 +90,29 @@ describe("useAuthStore", () => {
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe("dev-jwt");
   });
 
+  it("oauthLogin sends id_token payload, sets session, and resets loading on error", async () => {
+    vi.spyOn(authApi, "oauthLogin").mockRejectedValue(new Error("oauth error"));
+
+    await expect(
+      useAuthStore.getState().oauthLogin({ provider: "google_oauth2", id_token: "bad-token" })
+    ).rejects.toThrow("oauth error");
+    expect(useAuthStore.getState().loading).toBe(false);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+
+    const spy = vi.spyOn(authApi, "oauthLogin").mockResolvedValue({
+      status: true,
+      code: 200,
+      data: { token: "google-jwt", user: sampleUser },
+      message: "ok",
+    });
+
+    await useAuthStore.getState().oauthLogin({ provider: "google_oauth2", id_token: "google-id-token" });
+    expect(spy).toHaveBeenCalledWith({ provider: "google_oauth2", id_token: "google-id-token" });
+    expect(useAuthStore.getState().loading).toBe(false);
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe("google-jwt");
+  });
+
   it("hydrate ignores stale response if logout or setSession ran while in flight", async () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, "old-jwt");
     let resolveProfile!: (val: { status: boolean; code: number; data: typeof sampleUser; message: string }) => void;

@@ -16,12 +16,13 @@ import (
 )
 
 type Deps struct {
-	Pool      *pgxpool.Pool
-	TxManager db.TxManager
-	JWTSecret string
-	JWTTTL    time.Duration
-	AppEnv    string
-	Logger    *slog.Logger
+	Pool           *pgxpool.Pool
+	TxManager      db.TxManager
+	JWTSecret      string
+	JWTTTL         time.Duration
+	GoogleClientID string
+	AppEnv         string
+	Logger         *slog.Logger
 }
 
 type Module struct {
@@ -38,7 +39,7 @@ func New(deps Deps) *Module {
 	}
 
 	jwtSvc := service.NewJWTService(deps.JWTSecret, deps.JWTTTL)
-	verifier := service.NewHTTPOAuthVerifier()
+	verifier := service.NewHTTPOAuthVerifier(deps.GoogleClientID)
 	svc := service.New(queries, withTx, deps.TxManager, jwtSvc, verifier, deps.AppEnv)
 
 	return &Module{

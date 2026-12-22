@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { TOKEN_STORAGE_KEY } from "@shared/api/axiosClient";
 import type { ApiResponse } from "@shared/types/api";
 import { authApi } from "../apis";
-import type { AuthSessionResponse, UserProfile } from "../types";
+import type { AuthSessionResponse, OAuthLoginPayload, UserProfile } from "../types";
 
 export interface AuthState {
   currentUser: UserProfile | null;
@@ -12,13 +12,7 @@ export interface AuthState {
   setSession: (token: string, user: UserProfile) => void;
   hydrate: () => Promise<void>;
   devLogin: (email: string, name?: string) => Promise<ApiResponse<AuthSessionResponse>>;
-  oauthLogin: (payload: {
-    provider: string;
-    uid: string;
-    email?: string;
-    name?: string;
-    avatar?: string;
-  }) => Promise<ApiResponse<AuthSessionResponse>>;
+  oauthLogin: (payload: OAuthLoginPayload) => Promise<ApiResponse<AuthSessionResponse>>;
   logout: () => void;
 }
 
