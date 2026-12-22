@@ -1,5 +1,5 @@
-import { axiosClient } from "@common/api/axiosClient";
-import type { ApiResponse } from "@common/types/api";
+import { axiosClient } from "@shared/api/axiosClient";
+import type { ApiResponse } from "@shared/types/api";
 import type { CommentItem, CommentListData, CommentSort, CommentUser } from "../types";
 
 export const commentsApi = {

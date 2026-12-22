@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { BookOpen } from "lucide-react";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 export function BookCoverImage({
   src,

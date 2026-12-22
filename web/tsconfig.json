@@ -23,7 +23,7 @@
       "@/*": ["./src/*"],
       "@app/*": ["./src/app/*"],
       "@components/*": ["./src/components/*"],
-      "@common/*": ["./src/common/*"],
+      "@shared/*": ["./src/shared/*"],
       "@domain/*": ["./src/app/_domains/*"],
       "@frontend/*": ["./src/app/(frontend)/_components/*"],
       "@dashboard/*": ["./src/app/dashboard/_components/*"]

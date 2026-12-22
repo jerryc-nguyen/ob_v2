@@ -9,7 +9,7 @@ import { ArrowLeft, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
 import { Separator } from "@components/ui/separator";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "@domain/auth";
 import { useBookDetail } from "@domain/books";
 import { reviewsApi, useBookReviews } from "@domain/reviews";

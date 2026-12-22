@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Lora } from "next/font/google";
-import { StoreProvider } from "@common/stores/StoreProvider";
+import { StoreProvider } from "@shared/stores/StoreProvider";
 import "./globals.css";
 
 const inter = Inter({

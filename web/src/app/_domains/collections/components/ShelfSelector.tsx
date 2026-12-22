@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BookmarkPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@components/ui/button";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "@domain/auth";
 import { collectionsApi } from "../apis";
 import { useCollections } from "../hooks/useCollections";

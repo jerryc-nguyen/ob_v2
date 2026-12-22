@@ -1,7 +1,7 @@
 "use client";
 
 import DOMPurify from "dompurify";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 export function SafeReviewContent({ html, className }: { html: string; className?: string }) {
   const clean =

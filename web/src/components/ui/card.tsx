@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (

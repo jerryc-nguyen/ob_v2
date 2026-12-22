@@ -1,5 +1,5 @@
 import { makeAutoObservable, runInAction } from "mobx";
-import { TOKEN_STORAGE_KEY } from "@common/api/axiosClient";
+import { TOKEN_STORAGE_KEY } from "@shared/api/axiosClient";
 import { authApi } from "../apis";
 import type { UserProfile } from "../types";
 

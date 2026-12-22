@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Avatar } from "@components/ui/avatar";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 import type { MentionOption } from "./types";
 
 interface MentionSuggestionListProps {

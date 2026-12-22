@@ -12,7 +12,7 @@ import {
 } from "@components/ui/dialog";
 import { Input } from "@components/ui/input";
 import { Button } from "@components/ui/button";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "../stores/authStore";
 
 export const LoginModal = observer(function LoginModal() {

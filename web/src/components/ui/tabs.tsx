@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 export function Tabs({
   className,

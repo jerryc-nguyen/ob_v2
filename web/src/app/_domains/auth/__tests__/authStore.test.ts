@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { AuthStore } from "../stores/authStore";
-import { TOKEN_STORAGE_KEY } from "@common/api/axiosClient";
+import { TOKEN_STORAGE_KEY } from "@shared/api/axiosClient";
 
 describe("AuthStore", () => {
   beforeEach(() => {

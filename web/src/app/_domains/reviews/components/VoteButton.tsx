@@ -4,9 +4,9 @@ import * as React from "react";
 import { observer } from "mobx-react-lite";
 import { ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "@domain/auth";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 import { reviewsApi } from "../apis";
 
 export const VoteButton = observer(function VoteButton({

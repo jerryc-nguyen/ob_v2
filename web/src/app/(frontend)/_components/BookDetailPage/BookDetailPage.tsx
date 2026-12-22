@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@components/ui/button";
 import { Badge } from "@components/ui/badge";
 import { Skeleton } from "@components/ui/skeleton";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "@domain/auth";
 import { BookCoverImage, BookDescription, booksApi, useBookDetail } from "@domain/books";
 import { ReviewCard, useBookReviews } from "@domain/reviews";

@@ -8,7 +8,7 @@ import { BookCard, useBooksList } from "@domain/books";
 import { ReviewCard, useFeeds } from "@domain/reviews";
 import { useCollections } from "@domain/collections";
 import { authStore } from "@domain/auth";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/tabs";
 import { Button } from "@components/ui/button";
 import { Badge } from "@components/ui/badge";

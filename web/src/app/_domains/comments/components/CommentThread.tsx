@@ -22,9 +22,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore } from "@domain/auth";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 import { commentsApi } from "../apis";
 import { commentsQueryKey, useComments } from "../hooks/useComments";
 import { CommentBody } from "./CommentBody";

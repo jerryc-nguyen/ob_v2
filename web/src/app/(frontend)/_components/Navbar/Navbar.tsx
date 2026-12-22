@@ -7,10 +7,10 @@ import { observer } from "mobx-react-lite";
 import { LogOut, PenLine } from "lucide-react";
 import { Button } from "@components/ui/button";
 import { Avatar } from "@components/ui/avatar";
-import { useRootStore } from "@common/stores/StoreProvider";
+import { useRootStore } from "@shared/stores/StoreProvider";
 import { authStore, LoginModal } from "@domain/auth";
 import { SearchBar } from "@domain/search";
-import { cn } from "@common/utils/cn";
+import { cn } from "@shared/utils/cn";
 
 function NavLinks() {
   const pathname = usePathname();

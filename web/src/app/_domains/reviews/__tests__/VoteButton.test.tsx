@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { VoteButton } from "../components/VoteButton";
-import { rootStore } from "@common/stores/RootStore";
+import { rootStore } from "@shared/stores/RootStore";
 import { authStore } from "@domain/auth";
 
 describe("VoteButton", () => {
